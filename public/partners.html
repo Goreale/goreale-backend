@@ -1,0 +1,687 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#355E3B">
+
+<title>Our Partners | GOREALE Agricultural Innovators</title>
+
+<meta name="description" content="Discover the approved partners collaborating with GOREALE Agricultural Innovators.">
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+<style>
+:root {
+    --ivory: #F5F5DC;
+    --charcoal: #454545;
+    --forest-green: #355E3B;
+    --earth-brown: #8B5A2B;
+    --harvest-gold: #D6A642;
+    --white: #FFFFFF;
+    --soft-green: #EEF1E9;
+    --border: #DADFD4;
+    --muted: #777777;
+}
+
+* {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+}
+
+body {
+    min-height: 100vh;
+    background: var(--ivory);
+    color: var(--charcoal);
+    font-family: 'Montserrat', sans-serif;
+    line-height: 1.65;
+}
+
+header {
+    background: var(--forest-green);
+    padding: 16px 5%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 20px;
+    box-shadow: 0 3px 12px #0002;
+}
+
+.logo img {
+    width: 145px;
+    max-height: 60px;
+    object-fit: contain;
+}
+
+.header-label {
+    color: var(--ivory);
+    font-size: 12px;
+    font-weight: 700;
+    text-align: right;
+}
+
+.hero {
+    padding: 55px 5% 40px;
+    text-align: center;
+}
+
+.eyebrow {
+    display: inline-block;
+    margin-bottom: 12px;
+    color: var(--earth-brown);
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+}
+
+.hero h1 {
+    color: var(--forest-green);
+    font-size: clamp(26px, 4vw, 38px);
+    font-weight: 800;
+    line-height: 1.3;
+}
+
+.hero p {
+    max-width: 720px;
+    margin: 13px auto 0;
+    color: var(--charcoal);
+    font-size: 13px;
+}
+
+.gold-line {
+    width: 65px;
+    height: 4px;
+    margin: 20px auto 0;
+    background: var(--harvest-gold);
+    border-radius: 5px;
+}
+
+main {
+    width: min(1400px, 92%);
+    margin: 0 auto 55px;
+}
+
+.directory {
+    overflow: hidden;
+    background: var(--white);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    box-shadow: 0 6px 25px #24452b0c;
+}
+
+.directory-head {
+    padding: 22px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 15px;
+    flex-wrap: wrap;
+    border-bottom: 1px solid var(--border);
+}
+
+.directory-head h2 {
+    color: var(--forest-green);
+    font-size: 17px;
+    font-weight: 800;
+}
+
+.directory-head p {
+    margin-top: 4px;
+    color: var(--muted);
+    font-size: 11px;
+}
+
+.directory-tools {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+}
+
+.partner-count {
+    padding: 8px 12px;
+    background: var(--soft-green);
+    color: var(--forest-green);
+    border-radius: 5px;
+    font-size: 11px;
+    font-weight: 800;
+}
+
+.search {
+    width: 250px;
+    max-width: 100%;
+    min-height: 40px;
+    padding: 9px 12px;
+    border: 1px solid var(--border);
+    border-radius: 5px;
+    background: var(--ivory);
+    color: var(--charcoal);
+    font-family: inherit;
+    font-size: 11px;
+}
+
+.search:focus {
+    outline: 2px solid var(--harvest-gold);
+    border-color: var(--forest-green);
+}
+
+.table-scroll {
+    width: 100%;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+}
+
+table {
+    width: 100%;
+    min-width: 950px;
+    border-collapse: collapse;
+}
+
+thead th {
+    padding: 15px 14px;
+    background: var(--soft-green);
+    color: var(--forest-green);
+    text-align: left;
+    font-size: 10px;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: .4px;
+    white-space: nowrap;
+}
+
+tbody td {
+    padding: 15px 14px;
+    border-top: 1px solid var(--border);
+    color: var(--charcoal);
+    font-size: 11px;
+    vertical-align: middle;
+    overflow-wrap: anywhere;
+}
+
+tbody tr:hover {
+    background: #FAFAF2;
+}
+
+.partner-name {
+    color: var(--forest-green);
+    font-weight: 800;
+}
+
+.serial {
+    color: var(--earth-brown);
+    font-weight: 800;
+    white-space: nowrap;
+}
+
+.approved-label {
+    display: inline-block;
+    padding: 5px 9px;
+    background: #E2F2E5;
+    color: #28683A;
+    border-radius: 20px;
+    font-size: 9px;
+    font-weight: 800;
+    text-transform: uppercase;
+    white-space: nowrap;
+}
+
+.empty,
+.loading,
+.error {
+    padding: 35px 15px !important;
+    text-align: center;
+    color: var(--muted);
+}
+
+.error {
+    color: #A83232;
+}
+
+.table-footer {
+    padding: 14px 20px;
+    border-top: 1px solid var(--border);
+    color: var(--muted);
+    font-size: 10px;
+}
+
+footer {
+    padding: 24px 5%;
+    background: var(--forest-green);
+    color: var(--ivory);
+    text-align: center;
+    font-size: 10px;
+}
+
+footer strong {
+    color: var(--harvest-gold);
+}
+
+@media(max-width:650px) {
+    header {
+        padding: 13px 4%;
+    }
+
+    .logo img {
+        width: 120px;
+    }
+
+    .header-label {
+        font-size: 10px;
+    }
+
+    .hero {
+        padding: 40px 5% 30px;
+    }
+
+    main {
+        width: 94%;
+    }
+
+    .directory-head {
+        align-items: flex-start;
+        flex-direction: column;
+        padding: 16px;
+    }
+
+    .directory-tools {
+        width: 100%;
+        align-items: stretch;
+        flex-direction: column;
+    }
+
+    .search {
+        width: 100%;
+    }
+
+    .partner-count {
+        align-self: flex-start;
+    }
+}
+</style>
+</head>
+
+<body>
+
+<header>
+    <a class="logo" href="/" aria-label="GOREALE Home">
+        <img src="/images/goreale-logo.png" alt="GOREALE Agricultural Innovators">
+    </a>
+
+    <div class="header-label">
+        PARTNERS DIRECTORY
+    </div>
+</header>
+
+<section class="hero">
+    <span class="eyebrow">Working Together for Sustainable Agriculture</span>
+
+    <h1>Our Partners</h1>
+
+    <p>
+        Meet the organisations and individuals whose approved
+        collaboration applications support the work of GOREALE
+        Agricultural Innovators.
+    </p>
+
+    <div class="gold-line"></div>
+</section>
+
+<main>
+
+<section class="directory">
+
+    <div class="directory-head">
+
+        <div>
+            <h2>GOREALE Partnership Directory</h2>
+            <p>Approved partners registered in our database.</p>
+        </div>
+
+        <div class="directory-tools">
+
+            <span class="partner-count" id="partnerCount">
+                0 Partners
+            </span>
+
+            <input
+                type="search"
+                id="partnerSearch"
+                class="search"
+                placeholder="Search partners..."
+                aria-label="Search partners"
+            >
+
+        </div>
+
+    </div>
+
+    <div class="table-scroll">
+
+        <table>
+
+            <thead>
+                <tr>
+                    <th>No.</th>
+                    <th>GOREALE Partner ID</th>
+                    <th>Partner Name</th>
+                    <th>Organisation</th>
+                    <th>Country</th>
+                    <th>Collaboration Areas</th>
+                    <th>Application Date</th>
+                    <th>Status</th>
+                </tr>
+            </thead>
+
+            <tbody id="partnersTable">
+
+                <tr>
+                    <td colspan="8" class="loading">
+                        Loading approved partners...
+                    </td>
+                </tr>
+
+            </tbody>
+
+        </table>
+
+    </div>
+
+    <div class="table-footer" id="tableFooter">
+        Partner information is automatically retrieved from the GOREALE database.
+    </div>
+
+</section>
+
+</main>
+
+<footer>
+    <strong>GOREALE Agricultural Innovators</strong>
+    <br>
+    Sustainable Agriculture · Climate Resilience · Community Development
+</footer>
+
+<script>
+"use strict";
+
+const partnersTable = document.getElementById("partnersTable");
+const partnerSearch = document.getElementById("partnerSearch");
+const partnerCount = document.getElementById("partnerCount");
+const tableFooter = document.getElementById("tableFooter");
+
+let allPartners = [];
+
+
+// ======================================
+// FORMAT DATABASE VALUES
+// ======================================
+
+function formatValue(value) {
+
+    if (value === null || value === undefined || value === "") {
+        return "—";
+    }
+
+    if (Array.isArray(value)) {
+        return value.map(item => String(item)).join(", ");
+    }
+
+    if (typeof value === "object") {
+        return Object.values(value).join(", ");
+    }
+
+    return String(value);
+}
+
+
+// ======================================
+// FORMAT DATE
+// ======================================
+
+function formatDate(value) {
+
+    if (!value) return "—";
+
+    const date = new Date(value);
+
+    if (Number.isNaN(date.getTime())) {
+        return "—";
+    }
+
+    return date.toLocaleDateString("en-KE", {
+        year: "numeric",
+        month: "short",
+        day: "2-digit"
+    });
+}
+
+
+// ======================================
+// CREATE TABLE CELL
+// ======================================
+
+function createCell(value, className = "") {
+
+    const cell = document.createElement("td");
+
+    cell.textContent = formatValue(value);
+
+    if (className) {
+        cell.className = className;
+    }
+
+    return cell;
+}
+
+
+// ======================================
+// RENDER PARTNERS
+// ======================================
+
+function renderPartners(partners) {
+
+    partnersTable.replaceChildren();
+
+    partnerCount.textContent =
+        `${partners.length} ${partners.length === 1 ? "Partner" : "Partners"}`;
+
+    if (!partners.length) {
+
+        const row = document.createElement("tr");
+
+        const cell = document.createElement("td");
+
+        cell.colSpan = 8;
+
+        cell.className = "empty";
+
+        cell.textContent = allPartners.length
+            ? "No partners match your search."
+            : "No approved partners are currently available.";
+
+        row.appendChild(cell);
+
+        partnersTable.appendChild(row);
+
+        tableFooter.textContent =
+            "Partner information is automatically retrieved from the GOREALE database.";
+
+        return;
+    }
+
+    partners.forEach((partner, index) => {
+
+        const row = document.createElement("tr");
+
+        row.appendChild(createCell(index + 1));
+
+        row.appendChild(
+            createCell(
+                partner.serial_identifier || partner.serialIdentifier,
+                "serial"
+            )
+        );
+
+        row.appendChild(
+            createCell(partner.full_name, "partner-name")
+        );
+
+        row.appendChild(
+            createCell(partner.organisation)
+        );
+
+        row.appendChild(
+            createCell(partner.country)
+        );
+
+        const areas =
+            partner.collaboration_types ||
+            partner.interests;
+
+        row.appendChild(
+            createCell(areas)
+        );
+
+        row.appendChild(
+            createCell(
+                formatDate(partner.submitted_at || partner.created_at)
+            )
+        );
+
+        const statusCell = document.createElement("td");
+
+        const badge = document.createElement("span");
+
+        badge.className = "approved-label";
+
+        badge.textContent = "Approved";
+
+        statusCell.appendChild(badge);
+
+        row.appendChild(statusCell);
+
+        partnersTable.appendChild(row);
+
+    });
+
+    tableFooter.textContent =
+        `Showing ${partners.length} of ${allPartners.length} approved partner(s).`;
+
+}
+
+
+// ======================================
+// SEARCH PARTNERS
+// ======================================
+
+function searchPartners() {
+
+    const query = partnerSearch.value.trim().toLowerCase();
+
+    const filtered = allPartners.filter(partner => {
+
+        const searchable = [
+
+            partner.serial_identifier,
+            partner.serialIdentifier,
+            partner.full_name,
+            partner.organisation,
+            partner.country,
+            formatValue(partner.collaboration_types),
+            formatValue(partner.interests)
+
+        ].join(" ").toLowerCase();
+
+        return searchable.includes(query);
+
+    });
+
+    renderPartners(filtered);
+
+}
+
+
+// ======================================
+// LOAD PARTNERS FROM POSTGRESQL API
+// ======================================
+
+async function loadPartners() {
+
+    partnersTable.innerHTML = `
+        <tr>
+            <td colspan="8" class="loading">
+                Loading approved partners...
+            </td>
+        </tr>
+    `;
+
+    try {
+
+        const response = await fetch("/api/partners", {
+            method: "GET",
+            credentials: "same-origin",
+            cache: "no-store",
+            headers: {
+                "Accept": "application/json"
+            }
+        });
+
+        const data = await response.json();
+
+        if (!response.ok) {
+
+            throw new Error(
+                data.message || "Unable to retrieve partner information."
+            );
+
+        }
+
+        allPartners = Array.isArray(data.partners)
+            ? data.partners
+            : [];
+
+        renderPartners(allPartners);
+
+    } catch (error) {
+
+        console.error("Partners loading error:", error);
+
+        partnersTable.innerHTML = `
+            <tr>
+                <td colspan="8" class="error">
+                    Unable to load partners. Please try again later.
+                </td>
+            </tr>
+        `;
+
+        partnerCount.textContent = "Unavailable";
+
+        tableFooter.textContent = error.message;
+
+    }
+
+}
+
+
+// ======================================
+// SEARCH EVENT
+// ======================================
+
+partnerSearch.addEventListener("input", searchPartners);
+
+
+// ======================================
+// INITIALIZE
+// ======================================
+
+loadPartners();
+
+</script>
+
+</body>
+</html>
+

@@ -1,0 +1,985 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex,nofollow">
+<title>GOREALE | Administration</title>
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+
+:root {
+    --green: #355E3B;
+    --deep: #24452B;
+    --gold: #D6A642;
+    --ivory: #F5F5DC;
+    --white: #FFFFFF;
+    --brown: #8B5A2B;
+    --charcoal: #454545;
+    --muted: #777777;
+    --border: #DADFD4;
+    --soft: #EEF1E9;
+}
+
+* {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+}
+
+html {
+    scroll-behavior: smooth;
+}
+
+body {
+    min-height: 100vh;
+    background: var(--ivory);
+    color: var(--charcoal);
+    font-family: 'Montserrat', sans-serif;
+    font-size: 13px;
+    line-height: 1.6;
+}
+
+button,
+input,
+select {
+    font-family: inherit;
+    font-size: inherit;
+}
+
+button {
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+
+.hidden {
+    display: none !important;
+}
+
+/* =================================
+   LOGIN SCREEN
+================================= */
+
+.login-screen {
+    min-height: 100vh;
+    display: grid;
+    place-items: center;
+    padding: 22px;
+    background: var(--ivory);
+}
+
+.login-card {
+    background: var(--green);
+    width: 100%;
+    max-width: 420px;
+    padding: 38px 35px;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    box-shadow: 0 10px 35px rgba(0,0,0,0.12);
+    font-family: 'Montserrat', sans-serif;
+    color: var(--charcoal);
+}
+
+.logo-text {
+    text-align: center;
+    margin-bottom: 20px;
+}
+
+.login-card h2 {
+    color: var(--charcoal);
+    font-family: 'Montserrat', sans-serif;
+    text-align: center;
+}
+
+.login-card p {
+    color: var(--ivory);
+    font-family: 'Montserrat', sans-serif;
+    text-align: center;
+}
+
+.field label {
+    display: block;
+    margin-bottom: 8px;
+    color: var(--white);
+    font-family: 'Montserrat', sans-serif;
+    font-weight: 700;
+}
+
+.field input {
+    width: 100%;
+    padding: 13px 14px;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    background: var(--ivory);
+    color: var(--charcoal);
+    font-family: 'Montserrat', sans-serif;
+    outline: none;
+}
+
+.header-logo {
+    width: 150px;
+    height: auto;
+    max-height: 65px;
+    object-fit: contain;
+    display: block;
+    margin: 0 auto;
+}
+
+.login-card h2 {
+    text-align: center;
+    margin: 22px 0 8px;
+    color: var(--ivory);
+    font-size: 21px;
+    font-weight: 800;
+}
+
+.login-card p {
+    text-align: center;
+    color: var(--white);
+    margin-bottom: 25px;
+    font-size: 12px;
+}
+
+/* =================================
+   LOGIN INPUTS
+================================= */
+
+.field {
+    margin-bottom: 19px;
+}
+
+.field label {
+    display: block;
+    margin-bottom: 8px;
+    color: var(--green);
+    font-size: 12px;
+    font-weight: 700;
+}
+
+.field input {
+    width: 100%;
+    padding: 13px 14px;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    background: var(--white);
+    color: var(--charcoal);
+    outline: none;
+    transition: 0.2s ease;
+}
+
+.field input::placeholder {
+    color: #888888;
+}
+
+.field input:focus {
+    border-color: var(--green);
+    box-shadow: 0 0 0 3px rgba(53,94,59,0.10);
+}
+
+/* =================================
+   BUTTONS
+================================= */
+
+.primary-btn {
+    background: var(--green);
+    color: var(--white);
+    border: 0;
+    border-radius: 5px;
+    padding: 13px 18px;
+    font-weight: 700;
+    transition: 0.2s ease;
+}
+
+.primary-btn:hover {
+    background: var(--deep);
+    color: var(--gold);
+}
+
+.login-card .primary-btn {
+    width: 100%;
+    margin-top: 7px;
+}
+
+.primary-btn:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+}
+
+/* =================================
+   HEADER
+================================= */
+
+.header {
+    background: var(--green);
+    color: var(--white);
+    padding: 14px 5%;
+    min-height: 85px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 15px;
+    box-shadow: 0 3px 12px rgba(0,0,0,0.10);
+}
+
+.brand {
+    display: flex;
+    align-items: center;
+}
+
+.admin-logo {
+    width: 160px;
+    height: auto;
+    max-height: 70px;
+    object-fit: contain;
+    display: block;
+}
+
+.logout {
+    background: transparent;
+    border: 1px solid var(--white);
+    padding: 9px 16px;
+    color: var(--white);
+    border-radius: 5px;
+    font-weight: 700;
+}
+
+.logout:hover {
+    background: var(--gold);
+    color: var(--charcoal);
+    border-color: var(--gold);
+}
+
+/* =================================
+   MAIN CONTAINER
+================================= */
+
+.container {
+    width: 100%;
+    max-width: 1400px;
+    margin: auto;
+    padding: 32px 5%;
+}
+
+.welcome {
+    margin-bottom: 27px;
+}
+
+.welcome h1 {
+    color: var(--green);
+    font-size: 24px;
+    font-weight: 800;
+    margin-bottom: 6px;
+}
+
+.welcome p {
+    color: var(--muted);
+}
+
+/* =================================
+   DASHBOARD STATISTICS
+================================= */
+
+.stats {
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0,1fr));
+    gap: 14px;
+    margin-bottom: 30px;
+}
+
+.stat {
+    background: var(--white);
+    border: 1px solid var(--border);
+    padding: 20px 16px;
+    border-radius: 8px;
+    box-shadow: 0 3px 10px rgba(0,0,0,0.025);
+    transition: 0.2s ease;
+}
+
+.stat:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 8px 20px rgba(0,0,0,0.07);
+}
+
+.stat h3 {
+    font-size: 10px;
+    color: var(--muted);
+    margin-bottom: 12px;
+    font-weight: 700;
+    text-transform: uppercase;
+}
+
+.stat strong {
+    font-size: 25px;
+    color: var(--green);
+    font-weight: 800;
+}
+
+/* =================================
+   APPLICATION PANEL
+================================= */
+
+.panel {
+    background: var(--white);
+    border: 1px solid var(--border);
+    border-radius: 9px;
+    overflow: hidden;
+    box-shadow: 0 3px 12px rgba(0,0,0,0.035);
+}
+
+.panel-heading {
+    padding: 20px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+}
+
+.panel-heading h2 {
+    color: var(--green);
+    font-size: 16px;
+    font-weight: 800;
+}
+
+.filters {
+    display: flex;
+    gap: 9px;
+    flex-wrap: wrap;
+}
+
+.filters input,
+.filters select,
+.modal-actions select {
+    padding: 10px 12px;
+    border: 1px solid var(--border);
+    border-radius: 5px;
+    background: var(--ivory);
+    color: var(--charcoal);
+    min-width: 130px;
+    outline: none;
+}
+
+.filters input:focus,
+.filters select:focus,
+.modal-actions select:focus {
+    border-color: var(--green);
+}
+
+/* =================================
+   APPLICATION TABLE
+================================= */
+
+.table-scroll {
+    width: 100%;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+}
+
+table {
+    width: 100%;
+    border-collapse: collapse;
+    min-width: 850px;
+}
+
+th,
+td {
+    padding: 14px;
+    text-align: left;
+    border-top: 1px solid var(--border);
+    vertical-align: middle;
+}
+
+th {
+    background: var(--soft);
+    color: var(--green);
+    font-size: 11px;
+    font-weight: 800;
+    text-transform: uppercase;
+    white-space: nowrap;
+}
+
+td {
+    font-size: 11px;
+    color: var(--charcoal);
+}
+
+tbody tr:hover {
+    background: #FAFAF2;
+}
+
+/* =================================
+   APPLICATION STATUS
+================================= */
+
+.status {
+    display: inline-block;
+    padding: 6px 10px;
+    border-radius: 20px;
+    background: var(--soft);
+    color: var(--green);
+    font-size: 10px;
+    font-weight: 700;
+    white-space: nowrap;
+}
+
+.status.approved {
+    background: #E2F2E5;
+    color: #28683A;
+}
+
+.status.rejected {
+    background: #F9E7E5;
+    color: #9B3028;
+}
+
+.status.under_review {
+    background: #FFF2D2;
+    color: #815B14;
+}
+
+/* =================================
+   ACTION BUTTONS
+================================= */
+
+.actions {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+}
+
+.small-btn {
+    border: 1px solid var(--border);
+    background: var(--white);
+    padding: 8px 11px;
+    border-radius: 4px;
+    color: var(--green);
+    font-size: 10px;
+    font-weight: 700;
+}
+
+.small-btn:hover {
+    background: var(--green);
+    color: var(--white);
+    border-color: var(--green);
+}
+
+/* =================================
+   PAGINATION
+================================= */
+
+.pagination {
+    padding: 18px 20px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+    color: var(--charcoal);
+}
+
+/* =================================
+   APPLICATION DETAILS MODAL
+================================= */
+
+.modal {
+    position: fixed;
+    inset: 0;
+    z-index: 1000;
+    background: rgba(0,0,0,0.65);
+    padding: 15px;
+    display: grid;
+    place-items: center;
+}
+
+.modal-content {
+    background: var(--white);
+    width: 100%;
+    max-width: 800px;
+    max-height: 90vh;
+    overflow-y: auto;
+    padding: 28px;
+    border-radius: 10px;
+    box-shadow: 0 15px 45px rgba(0,0,0,0.20);
+}
+
+.modal-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 15px;
+    margin-bottom: 22px;
+}
+
+.modal-head h2 {
+    color: var(--green);
+    font-size: 19px;
+}
+
+.close {
+    background: none;
+    border: 0;
+    font-size: 25px;
+    color: var(--charcoal);
+}
+
+.close:hover {
+    color: #B83232;
+}
+
+.detail-grid {
+    display: grid;
+    grid-template-columns: repeat(2,minmax(0,1fr));
+    gap: 15px;
+}
+
+.detail {
+    padding: 14px;
+    background: var(--ivory);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    overflow-wrap: anywhere;
+}
+
+.detail.full {
+    grid-column: 1/-1;
+}
+
+.detail label {
+    display: block;
+    color: var(--green);
+    font-size: 10px;
+    font-weight: 800;
+    margin-bottom: 7px;
+    text-transform: uppercase;
+}
+
+.detail p {
+    color: var(--charcoal);
+    line-height: 1.8;
+}
+
+.modal-actions {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-top: 22px;
+}
+
+/* =================================
+   MESSAGES
+================================= */
+
+.message {
+    margin-top: 15px;
+    color: var(--brown);
+    line-height: 1.7;
+    font-size: 12px;
+}
+
+/* =================================
+   RESPONSIVE TABLETS
+================================= */
+
+@media (max-width: 1100px) {
+    .stats {
+        grid-template-columns: repeat(3,minmax(0,1fr));
+    }
+}
+
+@media (max-width: 768px) {
+
+    .header {
+        padding: 13px 4%;
+        min-height: 75px;
+    }
+
+    .admin-logo {
+        width: 135px;
+        max-height: 60px;
+    }
+
+    .container {
+        padding: 24px 4%;
+    }
+
+    .stats {
+        grid-template-columns: repeat(2,minmax(0,1fr));
+        gap: 10px;
+    }
+
+    .stat {
+        padding: 16px 12px;
+    }
+
+    .stat strong {
+        font-size: 22px;
+    }
+
+    .panel-heading {
+        align-items: flex-start;
+    }
+
+    .filters {
+        width: 100%;
+    }
+
+    .filters input,
+    .filters select {
+        flex: 1;
+        min-width: 110px;
+    }
+
+    .pagination {
+        align-items: center;
+    }
+}
+
+/* =================================
+   RESPONSIVE MOBILE
+================================= */
+
+@media (max-width: 600px) {
+
+    .login-screen {
+        padding: 18px;
+    }
+
+    .login-card {
+        padding: 28px 20px;
+        border-radius: 10px;
+    }
+
+    .header-logo {
+        width: 140px;
+    }
+
+    .welcome h1 {
+        font-size: 20px;
+    }
+
+    .detail-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .detail.full {
+        grid-column: auto;
+    }
+
+    .modal-content {
+        padding: 20px 16px;
+    }
+
+    .modal-actions {
+        flex-direction: column;
+    }
+
+    .modal-actions button,
+    .modal-actions select {
+        width: 100%;
+    }
+
+    .logout {
+        padding: 8px 11px;
+        font-size: 11px;
+    }
+}
+
+/* =================================
+   SMALL MOBILE
+================================= */
+
+@media (max-width: 360px) {
+
+    .stats {
+        grid-template-columns: 1fr;
+    }
+
+    .admin-logo {
+        width: 115px;
+    }
+
+    .login-card {
+        padding: 24px 16px;
+    }
+
+    .panel-heading {
+        padding: 15px;
+    }
+}
+/* LOGIN CARD FOOTER */
+
+.login-footer {
+    margin-top: 25px;
+    padding-top: 5px;
+    text-align: center;
+    font-family: 'Montserrat', sans-serif;
+}
+
+.login-footer-divider {
+    height: 1px;
+    background: rgba(245, 245, 220, 0.3);
+    margin-bottom: 15px;
+}
+
+.login-footer p {
+    color: var(--ivory);
+    font-size: 10px;
+    line-height: 1.8;
+    margin-bottom: 5px;
+}
+
+.login-footer a {
+    color: var(--white);
+    text-decoration: none;
+    font-weight: 600;
+}
+
+.login-footer a:hover {
+    color: var(--gold);
+}
+
+.login-footer .secure-note {
+    color: var(--gold);
+    font-size: 10px;
+    font-weight: 600;
+    margin-top: 8px;
+}
+.password-wrapper {
+    position: relative;
+    width: 100%;
+}
+
+.password-wrapper input {
+    width: 100%;
+    padding-right: 75px;
+}
+
+.toggle-password {
+    position: absolute;
+    right: 12px;
+    top: 50%;
+    transform: translateY(-50%);
+    border: none;
+    background: transparent;
+    color: var(--green);
+    font-family: 'Montserrat', sans-serif;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    padding: 6px;
+}
+
+.toggle-password:hover {
+    color: var(--gold);
+}
+
+</style>
+</head>
+<body>
+<section id="loginScreen" class="login-screen">
+
+    <div class="login-card">
+
+        <div class="logo-text">
+    <img src="/images/goreale-logo.png"
+         alt="GOREALE Agricultural Innovators Logo"
+         class="header-logo">
+</div>
+
+        <h2>Administrator Login</h2>
+
+        <p>
+            Agricultural Innovators Administration Portal
+        </p>
+
+        <form id="loginForm">
+
+            <div class="field">
+
+                <label for="email">Email Address</label>
+
+                <input
+                    type="email"
+                    id="email"
+                    required
+                    autocomplete="username"
+                    placeholder="Administrator email"
+                >
+
+            </div>
+
+            <div class="field">
+
+                <label for="password">Password</label>
+
+                <div class="password-wrapper">
+    <input
+        type="password"
+        id="password"
+        name="password"
+        placeholder="Enter your password"
+        autocomplete="current-password"
+        required
+    >
+
+    <button
+        type="button"
+        id="togglePassword"
+        class="toggle-password"
+        aria-label="Show password"
+    >
+        Show
+    </button>
+</div>
+
+            <button class="primary-btn" type="submit">
+    Secure Login
+</button>
+
+<p
+    id="loginMessage"
+    class="message"
+    role="status"
+    aria-live="polite">
+</p>
+
+</form>
+
+        <!-- LOGIN CARD FOOTER -->
+
+<div class="login-footer">
+
+    <div class="login-footer-divider"></div>
+
+    <p>
+        &copy; 2026 GOREALE Agricultural Innovators.
+        All Rights Reserved.
+    </p>
+
+    <p>
+        <a href="https://www.facebook.com/profile.php?id=61596862566339"
+           target="_blank"
+           rel="noopener noreferrer">
+            Facebook
+        </a>
+        |
+        <a href="https://wa.me/254728428431">
+            WhatsApp
+        </a>
+    </p>
+
+    <p class="secure-note">
+        Secure Administration Portal
+    </p>
+
+</div>
+
+</section>
+
+<script>
+"use strict";
+
+const $ = id => document.getElementById(id);
+
+async function api(url, options = {}) {
+    console.log("[ADMIN LOGIN] Request:", url, options.method || "GET");
+
+    const response = await fetch(url, {
+        ...options,
+        credentials: "same-origin",
+        headers: {
+            "Content-Type": "application/json",
+            ...(options.headers || {})
+        }
+    });
+
+    console.log("[ADMIN LOGIN] HTTP status:", response.status);
+
+    const result = await response.json();
+    console.log("[ADMIN LOGIN] Server response:", {
+        success: result.success,
+        message: result.message
+    });
+
+    if (!response.ok) {
+        throw new Error(result.message || "Request failed.");
+    }
+
+    return result;
+}
+
+const loginForm = $("loginForm");
+const loginMessage = $("loginMessage");
+const submitButton = loginForm.querySelector('button[type="submit"]');
+
+loginForm.addEventListener("submit", async (event) => {
+    event.preventDefault();
+
+    const email = $("email").value.trim();
+    const password = $("password").value;
+
+    console.log("[ADMIN LOGIN] Login submitted for:", email);
+    console.log("[ADMIN LOGIN] Password entered:", password.length > 0);
+
+    loginMessage.textContent = "Authenticating...";
+    submitButton.disabled = true;
+
+    try {
+        const result = await api("/api/admin/login", {
+            method: "POST",
+            body: JSON.stringify({ email, password })
+        });
+
+        if (!result.success) {
+            throw new Error(result.message || "Login failed.");
+        }
+
+        console.log("[ADMIN LOGIN] Authentication successful. Redirecting to dashboard.");
+        loginMessage.textContent = "Login successful. Opening dashboard...";
+        window.location.replace("/admin/dashboard");
+
+    } catch (error) {
+        console.error("[ADMIN LOGIN] Authentication failed:", error);
+        loginMessage.textContent = error.message || "Unable to authenticate.";
+        submitButton.disabled = false;
+    }
+});
+
+// Show / hide password
+const passwordInput = $("password");
+const togglePassword = $("togglePassword");
+
+togglePassword.addEventListener("click", () => {
+    const show = passwordInput.type === "password";
+    passwordInput.type = show ? "text" : "password";
+    togglePassword.textContent = show ? "Hide" : "Show";
+    togglePassword.setAttribute("aria-label", show ? "Hide password" : "Show password");
+    console.log("[ADMIN LOGIN] Password visibility:", show ? "shown" : "hidden");
+});
+
+// If a valid admin session already exists, skip the login page.
+(async function redirectIfAlreadyLoggedIn() {
+    try {
+        const response = await fetch("/api/admin/me", {
+            credentials: "same-origin",
+            headers: { "Accept": "application/json" }
+        });
+
+        if (response.ok) {
+            const result = await response.json();
+            if (result.success) {
+                console.log("[ADMIN LOGIN] Existing session found. Redirecting to dashboard.");
+                window.location.replace("/admin/dashboard");
+            }
+        } else {
+            console.log("[ADMIN LOGIN] No existing admin session.");
+        }
+    } catch (error) {
+        console.error("[ADMIN LOGIN] Session check failed:", error);
+    }
+})();
+</script>
+
+</body>
+</html>
+

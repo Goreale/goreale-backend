@@ -1,0 +1,1384 @@
+require("dotenv").config();
+
+const express = require("express");
+const session = require("express-session");
+const connectPgSimple = require("connect-pg-simple");
+const { Pool } = require("pg");
+const bcrypt = require("bcryptjs");
+const helmet = require("helmet");
+const cors = require("cors");
+const rateLimit = require("express-rate-limit");
+const path = require("path");
+
+const app = express();
+const PgSession = connectPgSimple(session);
+
+const PORT = process.env.PORT || 3000;
+const NODE_ENV = process.env.NODE_ENV || "development";
+const DATABASE_URL = process.env.DATABASE_URL;
+const SESSION_SECRET = process.env.SESSION_SECRET;
+
+if (!DATABASE_URL) {
+    throw new Error("DATABASE_URL is missing from .env");
+}
+
+if (!SESSION_SECRET || SESSION_SECRET.length < 32) {
+    throw new Error("SESSION_SECRET must be at least 32 characters.");
+}
+
+app.disable("x-powered-by");
+app.set("trust proxy", NODE_ENV === "production" ? 1 : false);
+
+const pool = new Pool({
+    connectionString: DATABASE_URL,
+    ssl: {
+        rejectUnauthorized: false
+    },
+    max: 10,
+    idleTimeoutMillis: 30000,
+    connectionTimeoutMillis: 10000
+});
+
+// ======================================
+// SECURITY AND MIDDLEWARE
+// ======================================
+
+app.use(helmet({
+    contentSecurityPolicy: false
+}));
+
+const allowedOrigins = (process.env.FRONTEND_ORIGINS || "")
+    .split(",")
+    .map(origin => origin.trim())
+    .filter(Boolean);
+
+app.use(cors({
+    origin(origin, callback) {
+        // Same-origin requests and non-browser requests.
+        if (!origin) return callback(null, true);
+
+        // If no external origins are configured, do not enable
+        // cross-origin browser access.
+        if (allowedOrigins.length === 0) {
+            return callback(null, false);
+        }
+
+        if (allowedOrigins.includes(origin)) {
+            return callback(null, true);
+        }
+
+        return callback(new Error("Origin not allowed."));
+    },
+    credentials: true
+}));
+
+app.use(express.json({ limit: "1mb" }));
+app.use(express.urlencoded({
+    extended: false,
+    limit: "1mb"
+}));
+
+app.use("/api", rateLimit({
+    windowMs: 15 * 60 * 1000,
+    limit: 300,
+    standardHeaders: true,
+    legacyHeaders: false
+}));
+
+// ======================================
+// POSTGRESQL SESSION STORAGE
+// ======================================
+
+const sessionStore = new PgSession({
+    pool,
+    tableName: "admin_sessions",
+    createTableIfMissing: true
+});
+
+app.use(session({
+    name: "goreale_admin_session",
+    store: sessionStore,
+    secret: SESSION_SECRET,
+    resave: false,
+    saveUninitialized: false,
+    cookie: {
+        httpOnly: true,
+        secure: NODE_ENV === "production",
+        sameSite: "lax",
+        maxAge: 2 * 60 * 60 * 1000
+    }
+}));
+
+// ======================================
+// STATIC FILES AND ADMIN PAGE
+// ======================================
+
+// Public website files.
+app.use(express.static(path.join(__dirname, "public")));
+// Serve collaboration page
+app.get("/collaboration.html", (req, res) => {
+    res.sendFile(
+        path.join(__dirname, "public", "collaboration.html")
+    );
+});
+
+// GOREALE logo:
+// Public/images/goreale-logo.png
+app.use(
+    "/images",
+    express.static(path.join(__dirname, "Public", "images"))
+);
+
+// ADMIN LOGIN PAGE
+
+// ==========================================
+// GOREALE ADMINISTRATION PAGE ROUTES
+// ==========================================
+
+// ADMIN LOGIN PAGE
+app.get("/admin", (req, res) => {
+    res.sendFile(
+        path.join(__dirname, "Private", "admin.html")
+    );
+});
+
+// Redirect old login URL
+app.get("/admin.html", (req, res) => {
+    res.redirect(301, "/admin");
+});
+
+// ADMIN DASHBOARD PAGE
+app.get("/admin/dashboard", (req, res) => {
+    res.sendFile(
+        path.join(__dirname, "Private", "dashboard.html")
+    );
+});
+
+// Redirect alternative dashboard URL
+app.get("/admin-dashboard.html", (req, res) => {
+    res.redirect(301, "/admin/dashboard");
+});
+
+// Redirect dashboard HTML filename
+app.get("/dashboard.html", (req, res) => {
+    res.redirect(301, "/admin/dashboard");
+});
+// ======================================
+// ADMIN AUTHENTICATION PROTECTION
+// ======================================
+
+function requireAdmin(req, res, next) {
+    if (!req.session || !req.session.admin) {
+        return res.status(401).json({
+            success: false,
+            message: "Please log in to access administration."
+        });
+    }
+
+    next();
+}
+
+function requireSuperAdmin(req, res, next) {
+    if (
+        !req.session ||
+        !req.session.admin ||
+        req.session.admin.role !== "superadmin"
+    ) {
+        return res.status(403).json({
+            success: false,
+            message: "Superadministrator access required."
+        });
+    }
+
+    next();
+}
+
+// ======================================
+// DATABASE INITIALIZATION
+// ======================================
+
+async function createAdminTables() {
+
+    // Create table if it does not exist.
+    await pool.query(`
+        CREATE TABLE IF NOT EXISTS admin_users (
+            id BIGSERIAL PRIMARY KEY,
+            full_name VARCHAR(180),
+            email VARCHAR(254) UNIQUE NOT NULL,
+            password_hash TEXT,
+            password TEXT,
+            role VARCHAR(30) NOT NULL DEFAULT 'admin',
+            is_active BOOLEAN NOT NULL DEFAULT TRUE,
+            created_at TIMESTAMPTZ DEFAULT NOW(),
+            last_login TIMESTAMPTZ
+        )
+    `);
+
+    // Upgrade the user's existing admin_users table safely.
+    await pool.query(`
+        ALTER TABLE admin_users
+        ADD COLUMN IF NOT EXISTS full_name VARCHAR(180)
+    `);
+
+    await pool.query(`
+        ALTER TABLE admin_users
+        ADD COLUMN IF NOT EXISTS password_hash TEXT
+    `);
+
+    await pool.query(`
+        ALTER TABLE admin_users
+        ADD COLUMN IF NOT EXISTS last_login TIMESTAMPTZ
+    `);
+
+    await pool.query(`
+        ALTER TABLE admin_users
+        ADD COLUMN IF NOT EXISTS is_active BOOLEAN DEFAULT TRUE
+    `);
+
+    await pool.query(`
+        ALTER TABLE admin_users
+        ADD COLUMN IF NOT EXISTS role VARCHAR(30) DEFAULT 'admin'
+    `);
+
+    // Copy the old password column into password_hash.
+    await pool.query(`
+        UPDATE admin_users
+        SET password_hash = password
+        WHERE password_hash IS NULL
+          AND password IS NOT NULL
+    `);
+
+    await pool.query(`
+        UPDATE admin_users
+        SET full_name = 'GOREALE Administrator'
+        WHERE full_name IS NULL
+    `);
+
+    // Create an initial administrator only if one does not exist.
+    const email = String(process.env.ADMIN_EMAIL || "")
+        .trim()
+        .toLowerCase();
+
+    const passwordHash = process.env.ADMIN_PASSWORD_HASH;
+    const plainPassword = process.env.ADMIN_PASSWORD;
+
+    if (email) {
+        const existing = await pool.query(
+            "SELECT id FROM admin_users WHERE email = $1",
+            [email]
+        );
+
+        if (existing.rowCount === 0) {
+
+            let hash = passwordHash;
+
+            if (!hash && plainPassword) {
+                hash = await bcrypt.hash(plainPassword, 12);
+            }
+
+            if (!hash) {
+                throw new Error(
+                    "Set ADMIN_PASSWORD_HASH or ADMIN_PASSWORD to create the initial administrator."
+                );
+            }
+
+            await pool.query(`
+                INSERT INTO admin_users
+                (full_name, email, password_hash, role, is_active)
+                VALUES ($1, $2, $3, 'superadmin', TRUE)
+            `, [
+                "GOREALE Administrator",
+                email,
+                hash
+            ]);
+
+            console.log("Initial GOREALE administrator created.");
+        }
+    }
+
+    console.log("Administrator database ready.");
+}
+
+// ======================================
+// GOREALE SERIAL IDENTIFIER
+// ======================================
+
+async function createIdentifierSchema() {
+
+    // The collaboration_applications table must already exist.
+    const table = await pool.query(`
+        SELECT to_regclass('public.collaboration_applications')
+        AS table_name
+    `);
+
+    if (!table.rows[0].table_name) {
+        console.warn(
+            "collaboration_applications table not found. Serial system was not initialized."
+        );
+        return;
+    }
+
+    await pool.query(`
+        ALTER TABLE collaboration_applications
+        ADD COLUMN IF NOT EXISTS serial_identifier VARCHAR(30)
+    `);
+
+    await pool.query(`
+        ALTER TABLE collaboration_applications
+        ADD COLUMN IF NOT EXISTS updated_at TIMESTAMPTZ DEFAULT NOW()
+    `);
+
+    await pool.query(`
+        CREATE UNIQUE INDEX IF NOT EXISTS
+        idx_collaboration_serial_identifier
+        ON collaboration_applications(serial_identifier)
+    `);
+
+    await pool.query(`
+        CREATE SEQUENCE IF NOT EXISTS goreale_serial_sequence
+        START WITH 1849
+        INCREMENT BY 1
+    `);
+
+    console.log("GOREALE serial identifier system ready.");
+}
+
+// ======================================
+// DATABASE INITIALIZATION
+// ======================================
+
+// 1. ADMINISTRATOR TABLES
+// ======================================
+
+async function createAdminTables() {
+
+    await pool.query(`
+        CREATE TABLE IF NOT EXISTS admin_users (
+            id BIGSERIAL PRIMARY KEY,
+            full_name VARCHAR(180),
+            email VARCHAR(254) UNIQUE NOT NULL,
+            password_hash TEXT,
+            password TEXT,
+            role VARCHAR(30) NOT NULL DEFAULT 'admin',
+            is_active BOOLEAN NOT NULL DEFAULT TRUE,
+            created_at TIMESTAMPTZ DEFAULT NOW(),
+            last_login TIMESTAMPTZ
+        )
+    `);
+
+    // Safely upgrade existing administrator table.
+    await pool.query(`
+        ALTER TABLE admin_users
+        ADD COLUMN IF NOT EXISTS full_name VARCHAR(180)
+    `);
+
+    await pool.query(`
+        ALTER TABLE admin_users
+        ADD COLUMN IF NOT EXISTS password_hash TEXT
+    `);
+
+    await pool.query(`
+        ALTER TABLE admin_users
+        ADD COLUMN IF NOT EXISTS last_login TIMESTAMPTZ
+    `);
+
+    await pool.query(`
+        ALTER TABLE admin_users
+        ADD COLUMN IF NOT EXISTS is_active BOOLEAN DEFAULT TRUE
+    `);
+
+    await pool.query(`
+        ALTER TABLE admin_users
+        ADD COLUMN IF NOT EXISTS role VARCHAR(30) DEFAULT 'admin'
+    `);
+
+    // Migrate old password values where necessary.
+    await pool.query(`
+        UPDATE admin_users
+        SET password_hash = password
+        WHERE password_hash IS NULL
+          AND password IS NOT NULL
+    `);
+
+    await pool.query(`
+        UPDATE admin_users
+        SET full_name = 'GOREALE Administrator'
+        WHERE full_name IS NULL
+    `);
+
+    // Create initial administrator only when one does not exist.
+    const email = String(process.env.ADMIN_EMAIL || "")
+        .trim()
+        .toLowerCase();
+
+    const passwordHash = process.env.ADMIN_PASSWORD_HASH;
+    const plainPassword = process.env.ADMIN_PASSWORD;
+
+    if (email) {
+
+        const existing = await pool.query(
+            "SELECT id FROM admin_users WHERE email = $1",
+            [email]
+        );
+
+        if (existing.rowCount === 0) {
+
+            let hash = passwordHash;
+
+            if (!hash && plainPassword) {
+                hash = await bcrypt.hash(plainPassword, 12);
+            }
+
+            if (!hash) {
+                throw new Error(
+                    "Set ADMIN_PASSWORD_HASH or ADMIN_PASSWORD to create the initial administrator."
+                );
+            }
+
+            await pool.query(`
+                INSERT INTO admin_users
+                (full_name, email, password_hash, role, is_active)
+                VALUES ($1, $2, $3, 'superadmin', TRUE)
+            `, [
+                "GOREALE Administrator",
+                email,
+                hash
+            ]);
+
+            console.log("Initial GOREALE administrator created.");
+        }
+    }
+
+    console.log("Administrator database ready.");
+}
+
+
+// ======================================
+// 2. COLLABORATION APPLICATIONS TABLE
+// ======================================
+
+async function createCollaborationTable() {
+
+    await pool.query(`
+        CREATE TABLE IF NOT EXISTS collaboration_applications (
+            id SERIAL PRIMARY KEY,
+
+            applicant_type VARCHAR(100) NOT NULL,
+            full_name VARCHAR(255) NOT NULL,
+            organisation VARCHAR(255),
+            position VARCHAR(255),
+
+            email VARCHAR(255) NOT NULL,
+            phone VARCHAR(50) NOT NULL,
+            country VARCHAR(150) NOT NULL,
+            location VARCHAR(255),
+            website TEXT,
+
+            interests JSONB NOT NULL DEFAULT '[]'::jsonb,
+            other_interest TEXT,
+
+            collaboration_types JSONB NOT NULL DEFAULT '[]'::jsonb,
+            other_approach TEXT,
+
+            proposal_title VARCHAR(255) NOT NULL,
+            proposal_description TEXT NOT NULL,
+            proposed_role TEXT NOT NULL,
+
+            resources TEXT,
+            outcomes TEXT NOT NULL,
+            duration VARCHAR(100),
+            start_date DATE,
+
+            additional_information TEXT,
+            profile_link TEXT,
+            document_link TEXT,
+            referral VARCHAR(100),
+
+            declaration BOOLEAN NOT NULL DEFAULT TRUE,
+
+            status VARCHAR(50) NOT NULL DEFAULT 'pending',
+
+            serial_identifier VARCHAR(30) UNIQUE,
+
+            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+submitted_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+updated_at TIMESTAMPTZ DEFAULT NOW()
+        )
+    `);
+    await pool.query(`
+        ALTER TABLE collaboration_applications
+        ADD COLUMN IF NOT EXISTS submitted_at TIMESTAMP
+        DEFAULT CURRENT_TIMESTAMP
+    `);
+    // Safely add serial columns to an existing table.
+    await pool.query(`
+        ALTER TABLE collaboration_applications
+        ADD COLUMN IF NOT EXISTS serial_identifier VARCHAR(30)
+    `);
+
+    await pool.query(`
+        ALTER TABLE collaboration_applications
+        ADD COLUMN IF NOT EXISTS updated_at TIMESTAMPTZ DEFAULT NOW()
+    `);
+
+    await pool.query(`
+        CREATE UNIQUE INDEX IF NOT EXISTS
+        idx_collaboration_serial_identifier
+        ON collaboration_applications(serial_identifier)
+    `);
+
+    console.log("Collaboration applications table ready.");
+}
+
+
+// ======================================
+// 3. GOREALE SERIAL IDENTIFIER SYSTEM
+// ======================================
+
+async function createIdentifierSchema() {
+
+    const table = await pool.query(`
+        SELECT to_regclass('public.collaboration_applications')
+        AS table_name
+    `);
+
+    if (!table.rows[0].table_name) {
+        console.warn(
+            "Collaboration table not found. Serial system was not initialized."
+        );
+        return;
+    }
+
+    await pool.query(`
+        ALTER TABLE collaboration_applications
+        ADD COLUMN IF NOT EXISTS serial_identifier VARCHAR(30)
+    `);
+
+    await pool.query(`
+        ALTER TABLE collaboration_applications
+        ADD COLUMN IF NOT EXISTS updated_at TIMESTAMPTZ DEFAULT NOW()
+    `);
+
+    await pool.query(`
+        CREATE UNIQUE INDEX IF NOT EXISTS
+        idx_collaboration_serial_identifier
+        ON collaboration_applications(serial_identifier)
+    `);
+
+    await pool.query(`
+        CREATE SEQUENCE IF NOT EXISTS goreale_serial_sequence
+        START WITH 1849
+        INCREMENT BY 1
+    `);
+
+    console.log("GOREALE serial identifier system ready.");
+}
+
+
+// ======================================
+// 4. RUN ALL DATABASE INITIALIZATIONS
+// ======================================
+
+async function initializeDatabase() {
+
+    console.log("Initializing GOREALE database...");
+
+    await createAdminTables();
+
+    await createCollaborationTable();
+
+    await createIdentifierSchema();
+
+    console.log("All GOREALE database systems initialized successfully.");
+}
+
+// ======================================
+// ADMIN LOGIN
+// ======================================
+
+const loginLimiter = rateLimit({
+    windowMs: 15 * 60 * 1000,
+    limit: 5,
+    standardHeaders: true,
+    legacyHeaders: false,
+    message: {
+        success: false,
+        message: "Too many login attempts. Try again later."
+    }
+});
+
+app.post("/api/admin/login", loginLimiter, async (req, res) => {
+
+    try {
+        const email = String(req.body.email || "")
+            .trim()
+            .toLowerCase();
+
+        const password = String(req.body.password || "");
+
+        if (!email || !password) {
+            return res.status(400).json({
+                success: false,
+                message: "Enter your email and password."
+            });
+        }
+
+        const result = await pool.query(`
+            SELECT id, full_name, email, password_hash,
+                   role, is_active
+            FROM admin_users
+            WHERE email = $1
+            LIMIT 1
+        `, [email]);
+
+        const admin = result.rows[0];
+
+        if (
+            !admin ||
+            !admin.is_active ||
+            !admin.password_hash ||
+            !(await bcrypt.compare(password, admin.password_hash))
+        ) {
+            return res.status(401).json({
+                success: false,
+                message: "Invalid login credentials."
+            });
+        }
+
+        req.session.regenerate(async error => {
+
+            if (error) {
+                console.error(error);
+
+                return res.status(500).json({
+                    success: false,
+                    message: "Unable to create login session."
+                });
+            }
+
+            req.session.admin = {
+                id: admin.id,
+                name: admin.full_name || "GOREALE Administrator",
+                email: admin.email,
+                role: admin.role
+            };
+
+            try {
+                await pool.query(`
+                    UPDATE admin_users
+                    SET last_login = NOW()
+                    WHERE id = $1
+                `, [admin.id]);
+
+                req.session.save(saveError => {
+
+                    if (saveError) {
+                        console.error(saveError);
+
+                        return res.status(500).json({
+                            success: false,
+                            message: "Unable to save login session."
+                        });
+                    }
+
+                    res.json({
+                        success: true,
+                        message: "Login successful.",
+                        admin: req.session.admin
+                    });
+                });
+
+            } catch (dbError) {
+                console.error(dbError);
+
+                req.session.destroy(() => {});
+
+                res.status(500).json({
+                    success: false,
+                    message: "Unable to complete login."
+                });
+            }
+        });
+
+    } catch (error) {
+        console.error("Login error:", error);
+
+        res.status(500).json({
+            success: false,
+            message: "Login failed."
+        });
+    }
+});
+
+// ======================================
+// CHECK ADMIN SESSION
+// ======================================
+
+app.get("/api/admin/me", requireAdmin, (req, res) => {
+    res.json({
+        success: true,
+        admin: req.session.admin
+    });
+});
+
+// ======================================
+// ADMIN LOGOUT
+// ======================================
+
+app.post("/api/admin/logout", requireAdmin, (req, res) => {
+
+    req.session.destroy(error => {
+
+        if (error) {
+            return res.status(500).json({
+                success: false,
+                message: "Logout failed."
+            });
+        }
+
+        res.clearCookie("goreale_admin_session", {
+            httpOnly: true,
+            secure: NODE_ENV === "production",
+            sameSite: "lax",
+            path: "/"
+        });
+
+        res.json({
+            success: true,
+            message: "You have logged out successfully."
+        });
+    });
+});
+// ==========================================
+// COLLABORATION APPLICATION POST API
+// ==========================================
+
+app.post("/api/collaborations", async (req, res) => {
+    try {
+        const {
+            applicantType,
+            fullName,
+            organisation,
+            position,
+            email,
+            phone,
+            country,
+            location,
+            website,
+            interests,
+            otherInterest,
+            collaborationType,
+            otherApproach,
+            proposalTitle,
+            proposalDescription,
+            role,
+            resources,
+            outcomes,
+            duration,
+            startDate,
+            additional,
+            profileLink,
+            documentLink,
+            referral,
+            declaration
+        } = req.body;
+
+        // Validate required information
+        if (
+            !applicantType ||
+            !fullName ||
+            !email ||
+            !phone ||
+            !country ||
+            !proposalTitle ||
+            !proposalDescription ||
+            !role ||
+            !outcomes
+        ) {
+            return res.status(400).json({
+                success: false,
+                message: "Please complete all required fields."
+            });
+        }
+
+        if (!Array.isArray(interests) || interests.length === 0) {
+            return res.status(400).json({
+                success: false,
+                message: "Select at least one collaboration area."
+            });
+        }
+
+        if (!Array.isArray(collaborationType) || collaborationType.length === 0) {
+            return res.status(400).json({
+                success: false,
+                message: "Select at least one collaboration approach."
+            });
+        }
+
+        if (declaration !== true) {
+            return res.status(400).json({
+                success: false,
+                message: "Please accept the declaration."
+            });
+        }
+
+        const result = await pool.query(
+            `INSERT INTO collaboration_applications (
+                applicant_type,
+                full_name,
+                organisation,
+                position,
+                email,
+                phone,
+                country,
+                location,
+                website,
+                interests,
+                other_interest,
+                collaboration_types,
+                other_approach,
+                proposal_title,
+                proposal_description,
+                proposed_role,
+                resources,
+                outcomes,
+                duration,
+                start_date,
+                additional_information,
+                profile_link,
+                document_link,
+                referral,
+                declaration
+            )
+            VALUES (
+                $1, $2, $3, $4, $5, $6, $7, $8, $9,
+                $10::jsonb, $11, $12::jsonb, $13, $14, $15,
+                $16, $17, $18, $19, $20, $21, $22, $23, $24, $25
+            )
+            RETURNING id, created_at, status`,
+            [
+                applicantType,
+                fullName.trim(),
+                organisation || null,
+                position || null,
+                email.trim().toLowerCase(),
+                phone.trim(),
+                country.trim(),
+                location || null,
+                website || null,
+                JSON.stringify(interests),
+                otherInterest || null,
+                JSON.stringify(collaborationType),
+                otherApproach || null,
+                proposalTitle.trim(),
+                proposalDescription.trim(),
+                role.trim(),
+                resources || null,
+                outcomes.trim(),
+                duration || null,
+                startDate || null,
+                additional || null,
+                profileLink || null,
+                documentLink || null,
+                referral || null,
+                true
+            ]
+        );
+
+        return res.status(201).json({
+            success: true,
+            message: "Your collaboration application has been submitted successfully.",
+            application: result.rows[0]
+        });
+
+    } catch (error) {
+        console.error("Collaboration submission error:", error);
+
+        return res.status(500).json({
+            success: false,
+            message: "We could not submit your application. Please try again later."
+        });
+    }
+});
+// ======================================
+// DASHBOARD STATISTICS
+// ======================================
+
+app.get(
+    "/api/admin/dashboard",
+    requireAdmin,
+    async (req, res) => {
+
+        try {
+            const result = await pool.query(`
+                SELECT
+                    COUNT(*)::int AS total,
+                    COUNT(*) FILTER (
+                        WHERE status = 'pending'
+                    )::int AS pending,
+                    COUNT(*) FILTER (
+                        WHERE status = 'under_review'
+                    )::int AS under_review,
+                    COUNT(*) FILTER (
+                        WHERE status = 'approved'
+                    )::int AS approved,
+                    COUNT(*) FILTER (
+                        WHERE status = 'rejected'
+                    )::int AS rejected,
+                    COUNT(*) FILTER (
+                        WHERE submitted_at >= CURRENT_DATE
+                    )::int AS today
+                FROM collaboration_applications
+            `);
+
+            res.json({
+                success: true,
+                statistics: result.rows[0]
+            });
+
+        } catch (error) {
+            console.error(error);
+
+            res.status(500).json({
+                success: false,
+                message: "Unable to load dashboard statistics."
+            });
+        }
+    }
+);
+
+
+// ======================================
+// GET APPLICATIONS
+// ======================================
+
+app.get(
+    "/api/admin/applications",
+    requireAdmin,
+    async (req, res) => {
+
+        try {
+            const page = Math.max(
+                parseInt(req.query.page, 10) || 1,
+                1
+            );
+
+            const limit = Math.min(
+                Math.max(parseInt(req.query.limit, 10) || 20, 1),
+                100
+            );
+
+            const offset = (page - 1) * limit;
+
+            const status = String(req.query.status || "").trim();
+            const search = String(req.query.search || "").trim();
+
+            const allowedStatuses = [
+                "pending",
+                "under_review",
+                "approved",
+                "rejected"
+            ];
+
+            if (status && !allowedStatuses.includes(status)) {
+                return res.status(400).json({
+                    success: false,
+                    message: "Invalid application status."
+                });
+            }
+
+            const conditions = [];
+            const values = [];
+
+            if (status) {
+                values.push(status);
+
+                conditions.push(
+                    `status = $${values.length}::VARCHAR(50)`
+                );
+            }
+
+            if (search) {
+                values.push(`%${search}%`);
+
+                conditions.push(`
+                    (
+                        full_name ILIKE $${values.length}::TEXT
+                        OR email ILIKE $${values.length}::TEXT
+                        OR organisation ILIKE $${values.length}::TEXT
+                        OR proposal_title ILIKE $${values.length}::TEXT
+                    )
+                `);
+            }
+
+            const where = conditions.length
+                ? `WHERE ${conditions.join(" AND ")}`
+                : "";
+
+            const count = await pool.query(`
+                SELECT COUNT(*)::INTEGER AS total
+                FROM collaboration_applications
+                ${where}
+            `, values);
+
+            const result = await pool.query(`
+                SELECT
+                    id,
+                    applicant_type,
+                    full_name,
+                    organisation,
+                    email,
+                    phone,
+                    proposal_title,
+                    status,
+                    submitted_at,
+                    created_at,
+                    updated_at,
+                    serial_identifier
+
+                FROM collaboration_applications
+
+                ${where}
+
+                ORDER BY
+                    COALESCE(submitted_at, created_at) DESC,
+                    id DESC
+
+                LIMIT $${values.length + 1}::INTEGER
+                OFFSET $${values.length + 2}::INTEGER
+
+            `, [...values, limit, offset]);
+
+            return res.json({
+                success: true,
+                total: count.rows[0].total,
+                page,
+                limit,
+                applications: result.rows
+            });
+
+        } catch (error) {
+            console.error("Get applications error:", error);
+
+            return res.status(500).json({
+                success: false,
+                message: "Unable to retrieve applications."
+            });
+        }
+    }
+);
+
+
+// ======================================
+// GET ONE APPLICATION
+// ======================================
+
+app.get(
+    "/api/admin/applications/:id",
+    requireAdmin,
+    async (req, res) => {
+
+        try {
+            if (!/^\d+$/.test(req.params.id)) {
+                return res.status(400).json({
+                    success: false,
+                    message: "Invalid application ID."
+                });
+            }
+
+            const result = await pool.query(`
+                SELECT *
+                FROM collaboration_applications
+                WHERE id = $1
+            `, [req.params.id]);
+
+            if (!result.rowCount) {
+                return res.status(404).json({
+                    success: false,
+                    message: "Application not found."
+                });
+            }
+
+            res.json({
+                success: true,
+                application: result.rows[0]
+            });
+
+        } catch (error) {
+            console.error(error);
+
+            res.status(500).json({
+                success: false,
+                message: "Unable to retrieve application."
+            });
+        }
+    }
+);
+
+
+// ======================================
+// UPDATE APPLICATION STATUS
+// APPROVAL GENERATES GAIUSIN SERIAL
+// ======================================
+
+app.patch(
+    "/api/admin/applications/:id/status",
+    requireAdmin,
+    async (req, res) => {
+
+        const id = req.params.id;
+        const status = String(req.body.status || "").trim();
+
+        const allowedStatuses = [
+            "pending",
+            "under_review",
+            "approved",
+            "rejected"
+        ];
+
+        if (!/^\d+$/.test(id)) {
+            return res.status(400).json({
+                success: false,
+                message: "Invalid application ID."
+            });
+        }
+
+        if (!allowedStatuses.includes(status)) {
+            return res.status(400).json({
+                success: false,
+                message: "Invalid application status."
+            });
+        }
+
+        try {
+
+            const result = await pool.query(`
+                UPDATE collaboration_applications
+                SET
+                    status = $2::VARCHAR(50),
+
+                    serial_identifier = CASE
+                        WHEN $2::VARCHAR(50) = 'approved'
+                             AND serial_identifier IS NULL
+                        THEN
+                            'GAIUSIN-' ||
+                            nextval('goreale_serial_sequence')::TEXT
+
+                        ELSE serial_identifier
+                    END,
+
+                    updated_at = NOW()
+
+                WHERE id = $1::INTEGER
+
+                RETURNING
+                    id,
+                    full_name,
+                    email,
+                    status,
+                    serial_identifier,
+                    updated_at
+
+            `, [id, status]);
+
+            if (!result.rowCount) {
+                return res.status(404).json({
+                    success: false,
+                    message: "Application not found."
+                });
+            }
+
+            const application = result.rows[0];
+
+            return res.json({
+                success: true,
+
+                message: status === "approved"
+                    ? "Application approved successfully."
+                    : "Application status updated successfully.",
+
+                application: {
+                    id: application.id,
+                    fullName: application.full_name,
+                    email: application.email,
+                    status: application.status,
+                    serialIdentifier: application.serial_identifier,
+                    updatedAt: application.updated_at
+                }
+            });
+
+        } catch (error) {
+
+            console.error("Approval error:", error);
+
+            return res.status(500).json({
+                success: false,
+                message: "Unable to update application status."
+            });
+        }
+    }
+);
+
+
+// ======================================
+// DELETE APPLICATION
+// SUPERADMIN ONLY
+// ======================================
+
+app.delete(
+    "/api/admin/applications/:id",
+    requireSuperAdmin,
+    async (req, res) => {
+
+        try {
+            if (!/^\d+$/.test(req.params.id)) {
+                return res.status(400).json({
+                    success: false,
+                    message: "Invalid application ID."
+                });
+            }
+
+            const result = await pool.query(`
+                DELETE FROM collaboration_applications
+                WHERE id = $1
+                RETURNING id
+            `, [req.params.id]);
+
+            if (!result.rowCount) {
+                return res.status(404).json({
+                    success: false,
+                    message: "Application not found."
+                });
+            }
+
+            res.json({
+                success: true,
+                message: "Application deleted successfully."
+            });
+
+        } catch (error) {
+            console.error(error);
+
+            res.status(500).json({
+                success: false,
+                message: "Unable to delete application."
+            });
+        }
+    }
+);
+
+// ======================================
+// PUBLIC APPROVED PARTNERS API
+// READ-ONLY DIRECTORY
+// ======================================
+
+app.get("/api/partners", async (req, res) => {
+
+    try {
+
+        const result = await pool.query(`
+            SELECT
+                serial_identifier,
+                full_name,
+                organisation,
+                country,
+                collaboration_types,
+                interests,
+                submitted_at,
+                created_at
+            FROM collaboration_applications
+            WHERE status = 'approved'
+            ORDER BY
+                COALESCE(submitted_at, created_at) DESC,
+                id DESC
+        `);
+
+        res.set("Cache-Control", "no-store");
+
+        return res.status(200).json({
+            success: true,
+            total: result.rows.length,
+            partners: result.rows
+        });
+
+    } catch (error) {
+
+        console.error("Partners API error:", error);
+
+        return res.status(500).json({
+            success: false,
+            message: "Unable to retrieve approved partners."
+        });
+
+    }
+
+});
+
+// ======================================
+// HEALTH CHECK
+// ======================================
+
+app.get("/api/health", (req, res) => {
+    res.json({
+        success: true,
+        service: "GOREALE Agricultural Innovators",
+        status: "online"
+    });
+});
+
+// ======================================
+// ERROR HANDLER
+// ======================================
+
+app.use((error, req, res, next) => {
+    console.error(error);
+
+    res.status(500).json({
+        success: false,
+        message: "An unexpected server error occurred."
+    });
+});
+
+
+// ======================================
+// START SERVER
+// ======================================
+
+async function startServer() {
+
+    try {
+
+        // Verify PostgreSQL connection.
+        await pool.query("SELECT NOW()");
+
+        // Initialize administrator accounts.
+        await createAdminTables();
+
+        // Create collaboration applications table.
+        await createCollaborationTable();
+
+        // Initialize GOREALE application serial numbers.
+        await createIdentifierSchema();
+
+        // Start server only after database initialization.
+        app.listen(PORT, () => {
+
+            console.log("----------------------------------");
+            console.log("GOREALE SERVER STARTED");
+            console.log("Port:", PORT);
+            console.log("Database: PostgreSQL");
+            console.log(`Admin: http://localhost:${PORT}/admin.html`);
+            console.log("----------------------------------");
+
+        });
+
+    } catch (error) {
+
+        console.error("SERVER STARTUP FAILED:", error);
+
+        process.exit(1);
+    }
+}
+
+startServer();
+
