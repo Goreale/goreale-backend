@@ -53,29 +53,36 @@ app.use(helmet({
     contentSecurityPolicy: false
 }));
 
+
 // ======================================
-// CORS CONFIGURATION
+// GOREALE CORS CONFIGURATION
 // ======================================
 
-const allowedOrigins = (process.env.FRONTEND_ORIGINS || "")
-    .split(",")
-    .map(origin => origin.trim())
-    .filter(Boolean);
+const allowedOrigins = [
+    // Public frontend
+    "https://gorealeagriculturalinnovators.onrender.com",
+
+    // Backend and admin dashboard
+    "https://goreale-backend.onrender.com",
+
+    // Local development
+    "http://localhost:3000",
+    "http://127.0.0.1:3000"
+];
 
 app.use(cors({
-    origin(origin, callback) {
+    origin: function (origin, callback) {
 
-        // Allow same-origin and non-browser requests.
-        if (!origin) {
+        if (!origin || allowedOrigins.includes(origin)) {
             return callback(null, true);
         }
 
-        if (allowedOrigins.includes(origin)) {
-            return callback(null, true);
-        }
+        console.error("Blocked CORS origin:", origin);
 
-        return callback(new Error("Origin not allowed."));
+        return callback(null, false);
     },
+
+    credentials: true,
 
     methods: [
         "GET",
@@ -89,10 +96,9 @@ app.use(cors({
     allowedHeaders: [
         "Content-Type",
         "Authorization"
-    ],
-
-    credentials: true
+    ]
 }));
+
 
 // ======================================
 // EXPRESS BODY PARSING
