@@ -12,7 +12,12 @@ const path = require("path");
 
 const app = express();
 const PgSession = connectPgSimple(session);
+// ======================================
+// FRONTEND WEBSITE URL
+// ======================================
 
+const FRONTEND_URL =
+    "https://gorealeagriculturalinnovators.onrender.com";
 const PORT = process.env.PORT || 3000;
 const NODE_ENV = process.env.NODE_ENV || "development";
 const DATABASE_URL = process.env.DATABASE_URL;
@@ -39,6 +44,7 @@ const pool = new Pool({
     connectionTimeoutMillis: 10000
 });
 
+
 // ======================================
 // SECURITY AND MIDDLEWARE
 // ======================================
@@ -47,6 +53,10 @@ app.use(helmet({
     contentSecurityPolicy: false
 }));
 
+// ======================================
+// CORS CONFIGURATION
+// ======================================
+
 const allowedOrigins = (process.env.FRONTEND_ORIGINS || "")
     .split(",")
     .map(origin => origin.trim())
@@ -54,13 +64,10 @@ const allowedOrigins = (process.env.FRONTEND_ORIGINS || "")
 
 app.use(cors({
     origin(origin, callback) {
-        // Same-origin requests and non-browser requests.
-        if (!origin) return callback(null, true);
 
-        // If no external origins are configured, do not enable
-        // cross-origin browser access.
-        if (allowedOrigins.length === 0) {
-            return callback(null, false);
+        // Allow same-origin and non-browser requests.
+        if (!origin) {
+            return callback(null, true);
         }
 
         if (allowedOrigins.includes(origin)) {
@@ -69,14 +76,40 @@ app.use(cors({
 
         return callback(new Error("Origin not allowed."));
     },
+
+    methods: [
+        "GET",
+        "POST",
+        "PUT",
+        "PATCH",
+        "DELETE",
+        "OPTIONS"
+    ],
+
+    allowedHeaders: [
+        "Content-Type",
+        "Authorization"
+    ],
+
     credentials: true
 }));
 
-app.use(express.json({ limit: "1mb" }));
+// ======================================
+// EXPRESS BODY PARSING
+// ======================================
+
+app.use(express.json({
+    limit: "1mb"
+}));
+
 app.use(express.urlencoded({
     extended: false,
     limit: "1mb"
 }));
+
+// ======================================
+// API RATE LIMITING
+// ======================================
 
 app.use("/api", rateLimit({
     windowMs: 15 * 60 * 1000,
@@ -84,6 +117,7 @@ app.use("/api", rateLimit({
     standardHeaders: true,
     legacyHeaders: false
 }));
+
 
 // ======================================
 // POSTGRESQL SESSION STORAGE
@@ -1339,7 +1373,18 @@ app.use((error, req, res, next) => {
     });
 });
 
+// ======================================
+// BACKEND ROOT ROUTE
+// ======================================
 
+app.get("/", (req, res) => {
+    res.status(200).json({
+        success: true,
+        message: "GOREALE Agricultural Innovators Backend is running.",
+        status: "LIVE",
+        service: "GOREALE API"
+    });
+});
 // ======================================
 // START SERVER
 // ======================================
