@@ -1608,6 +1608,96 @@ app.get("/api/partners", async (req, res) => {
 });
 
 // ======================================
+// GOREALE PARTNER VERIFICATION API
+// PUBLIC READ-ONLY VERIFICATION
+// ======================================
+
+app.post("/api/partners/verify", async (req, res) => {
+
+    try {
+
+        const partnerID = String(req.body.partnerID || "")
+            .trim()
+            .toUpperCase();
+
+        // Validate partner identification format
+        if (!/^GAIUSIN-\d{4,}$/.test(partnerID)) {
+
+            return res.status(400).json({
+                success: false,
+                verified: false,
+                message: "Please enter a valid GOREALE Partner ID."
+            });
+
+        }
+
+        // Check the official PostgreSQL database
+        const result = await pool.query(`
+            SELECT
+                serial_identifier,
+                full_name,
+                organisation,
+                country,
+                status,
+                submitted_at
+            FROM collaboration_applications
+            WHERE UPPER(serial_identifier) = $1
+            AND status = 'approved'
+            LIMIT 1
+        `, [partnerID]);
+
+        res.set("Cache-Control", "no-store");
+
+        // Partner not found or not approved
+        if (result.rowCount === 0) {
+
+            return res.status(404).json({
+                success: true,
+                verified: false,
+                message: "This Partner ID could not be verified. It may be invalid or not currently approved."
+            });
+
+        }
+
+        const partner = result.rows[0];
+
+        // Successful verification
+        return res.status(200).json({
+
+            success: true,
+            verified: true,
+
+            message: "Official GOREALE partner successfully verified.",
+
+            partner: {
+                partnerID: partner.serial_identifier,
+                fullName: partner.full_name,
+                organisation: partner.organisation,
+                country: partner.country,
+                status: "Approved",
+                submittedAt: partner.submitted_at
+            }
+
+        });
+
+    } catch (error) {
+
+        console.error(
+            "Partner verification error:",
+            error
+        );
+
+        return res.status(500).json({
+            success: false,
+            verified: false,
+            message: "Partner verification is temporarily unavailable. Please try again later."
+        });
+
+    }
+
+});
+
+// ======================================
 // HEALTH CHECK
 // ======================================
 
