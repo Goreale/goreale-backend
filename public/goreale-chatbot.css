@@ -1,8 +1,9 @@
 
-/* =====================================
+/* =====================================================
    GOREALE AGRICULTURAL INNOVATORS
-   CHATBOT STYLES
-===================================== */
+   AI CHATBOT — FRONTEND COMPATIBILITY STYLES
+   Compatible with deployed goreale-chatbot.js
+===================================================== */
 
 :root {
     --chat-green: #355E3B;
@@ -14,179 +15,332 @@
     --chat-border: #D9DDCE;
 }
 
-/* Floating chatbot button */
+/* =====================================================
+   EXISTING SVG LAUNCHER
+===================================================== */
+
 #goreale-chatbot-button {
-    position: fixed;
-    right: 22px;
-    bottom: 22px;
-    width: 62px;
-    height: 62px;
-    border: none;
-    border-radius: 50%;
-    background: var(--chat-green);
-    color: white;
-    font-size: 27px;
+    position: fixed !important;
+    right: 22px !important;
+    bottom: 22px !important;
+    width: 62px !important;
+    height: 62px !important;
+    min-width: 62px;
+    min-height: 62px;
+    display: flex !important;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+    border: none !important;
+    border-radius: 50% !important;
+    background: var(--chat-green) !important;
+    color: var(--chat-ivory) !important;
     cursor: pointer;
-    z-index: 9999;
-    box-shadow: 0 5px 18px rgba(0,0,0,0.25);
-    transition: 0.3s ease;
+    z-index: 999999 !important;
+    box-shadow: 0 5px 18px rgba(0, 0, 0, 0.25);
+    transition: background 0.25s ease, transform 0.25s ease;
+    -webkit-tap-highlight-color: transparent;
 }
 
 #goreale-chatbot-button:hover {
-    background: var(--chat-green-dark);
+    background: var(--chat-green-dark) !important;
     transform: scale(1.06);
 }
 
-/* Chat window */
-#goreale-chatbot {
-    position: fixed;
-    right: 22px;
-    bottom: 98px;
-    width: 360px;
-    max-width: calc(100vw - 30px);
-    height: 520px;
-    max-height: calc(100vh - 125px);
-    display: none;
-    flex-direction: column;
-    background: var(--chat-white);
-    border-radius: 16px;
-    overflow: hidden;
-    z-index: 9999;
-    box-shadow: 0 8px 35px rgba(0,0,0,0.25);
-    border: 1px solid var(--chat-border);
-    font-family: Arial, sans-serif;
+#goreale-chatbot-button:focus-visible {
+    outline: 3px solid var(--chat-brown);
+    outline-offset: 4px;
 }
 
-/* Header */
-#goreale-chatbot-header {
-    background: var(--chat-green);
-    color: white;
-    padding: 16px;
+#goreale-chatbot-button svg {
+    display: block;
+    width: 30px;
+    height: 30px;
+    stroke: currentColor;
+    pointer-events: none;
+}
+
+/* =====================================================
+   CHAT PANEL
+   JavaScript creates #gai-chat-panel
+===================================================== */
+
+#gai-chat-panel {
+    position: fixed !important;
+    right: 22px !important;
+    bottom: 98px !important;
+    width: 360px !important;
+    max-width: calc(100vw - 30px) !important;
+    height: 520px !important;
+    max-height: calc(100dvh - 125px) !important;
+    display: none;
+    flex-direction: column;
+    overflow: hidden;
+    background: var(--chat-white) !important;
+    color: var(--chat-text);
+    border: 1px solid var(--chat-border) !important;
+    border-radius: 16px !important;
+    box-shadow: 0 8px 35px rgba(0, 0, 0, 0.25) !important;
+    font-family: Arial, Helvetica, sans-serif !important;
+    z-index: 999998 !important;
+    box-sizing: border-box;
+}
+
+#gai-chat-panel *,
+#gai-chat-panel *::before,
+#gai-chat-panel *::after {
+    box-sizing: border-box;
+}
+
+/* =====================================================
+   CHAT HEADER
+   First child of the generated panel
+===================================================== */
+
+#gai-chat-panel > div:first-child {
+    flex-shrink: 0;
+    background: var(--chat-green) !important;
+    color: var(--chat-white) !important;
+    padding: 15px 16px !important;
     display: flex;
     align-items: center;
     justify-content: space-between;
+    gap: 10px;
 }
 
-#goreale-chatbot-header h3 {
-    margin: 0;
-    font-size: 16px;
+#gai-chat-panel h3 {
+    margin: 0 !important;
+    color: var(--chat-white) !important;
+    font-size: 16px !important;
     font-weight: 700;
 }
 
-#goreale-chatbot-header p {
+#gai-chat-panel p {
     margin: 5px 0 0;
     font-size: 12px;
-    opacity: 0.9;
+    line-height: 1.4;
 }
 
-#goreale-chatbot-close {
-    background: transparent;
-    color: white;
-    border: none;
+/* Close button */
+
+#gai-chat-close {
+    flex-shrink: 0;
+    width: 34px;
+    height: 34px;
+    padding: 0;
+    border: none !important;
+    border-radius: 50%;
+    background: transparent !important;
+    color: var(--chat-white) !important;
     font-size: 25px;
+    line-height: 1;
     cursor: pointer;
 }
 
-/* Messages area */
-#goreale-chatbot-messages {
-    flex: 1;
-    padding: 15px;
-    overflow-y: auto;
-    background: var(--chat-ivory);
+#gai-chat-close:hover {
+    background: rgba(255, 255, 255, 0.15) !important;
+}
+
+/* =====================================================
+   MESSAGES AREA
+===================================================== */
+
+#gai-chat-messages {
+    flex: 1 1 auto !important;
+    min-height: 0;
+    padding: 15px !important;
+    overflow-y: auto !important;
+    overflow-x: hidden;
+    background: var(--chat-ivory) !important;
     display: flex;
     flex-direction: column;
     gap: 12px;
+    scroll-behavior: smooth;
+    overscroll-behavior: contain;
 }
 
-/* Individual messages */
-.goreale-chat-message {
-    max-width: 85%;
+/* Message bubbles — supports common generated classes */
+
+#gai-chat-messages > div {
+    max-width: 88%;
     padding: 11px 13px;
     border-radius: 13px;
     font-size: 14px;
     line-height: 1.5;
     overflow-wrap: anywhere;
+    word-break: normal;
 }
 
-.goreale-chat-message.bot {
+/* Bot messages */
+
+#gai-chat-messages > div.bot,
+#gai-chat-messages > div.assistant,
+#gai-chat-messages > div[class*="bot"],
+#gai-chat-messages > div[class*="assistant"] {
     align-self: flex-start;
-    background: white;
+    background: var(--chat-white);
     color: var(--chat-text);
     border: 1px solid var(--chat-border);
     border-bottom-left-radius: 3px;
 }
 
-.goreale-chat-message.user {
+/* User messages */
+
+#gai-chat-messages > div.user,
+#gai-chat-messages > div[class*="user"] {
     align-self: flex-end;
     background: var(--chat-green);
-    color: white;
+    color: var(--chat-white);
     border-bottom-right-radius: 3px;
 }
 
-/* Input section */
-#goreale-chatbot-input-area {
-    display: flex;
+/* Links inside messages */
+
+#gai-chat-messages a {
+    color: var(--chat-green-dark);
+    text-decoration: underline;
+    overflow-wrap: anywhere;
+}
+
+#gai-chat-messages a:hover {
+    text-decoration: none;
+}
+
+/* Lists and headings inside responses */
+
+#gai-chat-messages ul,
+#gai-chat-messages ol {
+    padding-left: 20px;
+    margin: 8px 0;
+}
+
+#gai-chat-messages li {
+    margin-bottom: 4px;
+}
+
+#gai-chat-messages strong {
+    font-weight: 700;
+}
+
+/* =====================================================
+   INPUT FORM
+===================================================== */
+
+#gai-chat-form {
+    flex-shrink: 0;
+    display: flex !important;
+    align-items: center;
     gap: 8px;
-    padding: 12px;
-    background: white;
+    padding: 12px !important;
+    background: var(--chat-white) !important;
     border-top: 1px solid var(--chat-border);
 }
 
-#goreale-chatbot-input {
-    flex: 1;
+#gai-chat-input {
+    flex: 1 1 auto !important;
+    width: 100%;
     min-width: 0;
-    padding: 12px;
-    border: 1px solid var(--chat-border);
-    border-radius: 25px;
+    min-height: 44px;
+    padding: 11px 14px !important;
+    border: 1px solid var(--chat-border) !important;
+    border-radius: 25px !important;
+    background: var(--chat-white) !important;
+    color: var(--chat-text) !important;
     outline: none;
-    font-size: 14px;
+    font-family: Arial, Helvetica, sans-serif;
+    font-size: 14px !important;
 }
 
-#goreale-chatbot-input:focus {
-    border-color: var(--chat-green);
+#gai-chat-input:focus {
+    border-color: var(--chat-green) !important;
+    box-shadow: 0 0 0 2px rgba(53, 94, 59, 0.12);
 }
 
-#goreale-chatbot-send {
+#gai-chat-input::placeholder {
+    color: #777777;
+    opacity: 1;
+}
+
+/* Send button — form button without requiring a specific ID */
+
+#gai-chat-form button {
+    flex: 0 0 44px;
     width: 44px;
     height: 44px;
-    flex-shrink: 0;
-    border: none;
-    border-radius: 50%;
-    background: var(--chat-green);
-    color: white;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+    border: none !important;
+    border-radius: 50% !important;
+    background: var(--chat-green) !important;
+    color: var(--chat-white) !important;
     font-size: 18px;
     cursor: pointer;
 }
 
-#goreale-chatbot-send:hover {
-    background: var(--chat-green-dark);
+#gai-chat-form button:hover {
+    background: var(--chat-green-dark) !important;
 }
 
-#goreale-chatbot-send:disabled {
+#gai-chat-form button:disabled {
     opacity: 0.5;
     cursor: not-allowed;
 }
 
-/* Typing indicator */
-.goreale-chat-typing {
-    align-self: flex-start;
-    color: #666;
-    font-size: 12px;
-    padding: 8px 12px;
+/* =====================================================
+   SCROLLBAR
+===================================================== */
+
+#gai-chat-messages::-webkit-scrollbar {
+    width: 6px;
 }
 
-/* Mobile layout */
+#gai-chat-messages::-webkit-scrollbar-thumb {
+    background: #AAB49F;
+    border-radius: 10px;
+}
+
+#gai-chat-messages::-webkit-scrollbar-track {
+    background: transparent;
+}
+
+/* =====================================================
+   MOBILE RESPONSIVENESS
+===================================================== */
+
 @media (max-width: 480px) {
-    #goreale-chatbot {
-        right: 10px;
-        bottom: 85px;
-        width: calc(100vw - 20px);
-        height: min(560px, calc(100vh - 110px));
-        max-height: calc(100vh - 110px);
+    #goreale-chatbot-button {
+        right: 16px !important;
+        bottom: 16px !important;
+        width: 58px !important;
+        height: 58px !important;
+        min-width: 58px;
+        min-height: 58px;
     }
 
-    #goreale-chatbot-button {
-        right: 16px;
-        bottom: 16px;
+    #gai-chat-panel {
+        right: 10px !important;
+        bottom: 85px !important;
+        width: calc(100vw - 20px) !important;
+        max-width: calc(100vw - 20px) !important;
+        height: min(560px, calc(100dvh - 110px)) !important;
+        max-height: calc(100dvh - 110px) !important;
+        border-radius: 14px !important;
+    }
+
+    #gai-chat-messages {
+        padding: 12px !important;
     }
 }
+
+/* Short-screen devices */
+
+@media (max-height: 500px) {
+    #gai-chat-panel {
+        height: calc(100dvh - 95px) !important;
+        max-height: calc(100dvh - 95px) !important;
+        bottom: 85px !important;
+    }
+}
+
