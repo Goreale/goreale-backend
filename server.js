@@ -10,6 +10,7 @@ const cors = require("cors");
 const rateLimit = require("express-rate-limit");
 const path = require("path");
 const nodemailer = require("nodemailer");
+const { initializeChatbotDatabase, installChatbot, startChatbotCrawler } = require("./ai-chatbot");
 const app = express();
 const PgSession = connectPgSimple(session);
 // ======================================
@@ -123,6 +124,11 @@ app.use("/api", rateLimit({
     standardHeaders: true,
     legacyHeaders: false
 }));
+
+// ======================================
+// PUBLIC GOREALE AI CHATBOT API
+// ======================================
+installChatbot(app, pool);
 
 
 // ======================================
@@ -1754,6 +1760,9 @@ async function startServer() {
         // Initialize GOREALE application serial numbers.
         await createIdentifierSchema();
 
+        // Initialize the public AI chatbot knowledge index.
+        await initializeChatbotDatabase(pool);
+
         // Start server only after database initialization.
         app.listen(PORT, () => {
 
@@ -1761,6 +1770,7 @@ async function startServer() {
             console.log("GOREALE SERVER STARTED");
             console.log("Port:", PORT);
             console.log("Database: PostgreSQL");
+            startChatbotCrawler(pool);
             console.log(`Admin: http://localhost:${PORT}/admin.html`);
             console.log("----------------------------------");
 
@@ -1775,4 +1785,3 @@ async function startServer() {
 }
 
 startServer();
-

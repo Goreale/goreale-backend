@@ -1,0 +1,192 @@
+
+/* =====================================
+   GOREALE AGRICULTURAL INNOVATORS
+   CHATBOT STYLES
+===================================== */
+
+:root {
+    --chat-green: #355E3B;
+    --chat-green-dark: #24452B;
+    --chat-ivory: #F5F5DC;
+    --chat-brown: #8B5A2B;
+    --chat-white: #FFFFFF;
+    --chat-text: #333333;
+    --chat-border: #D9DDCE;
+}
+
+/* Floating chatbot button */
+#goreale-chatbot-button {
+    position: fixed;
+    right: 22px;
+    bottom: 22px;
+    width: 62px;
+    height: 62px;
+    border: none;
+    border-radius: 50%;
+    background: var(--chat-green);
+    color: white;
+    font-size: 27px;
+    cursor: pointer;
+    z-index: 9999;
+    box-shadow: 0 5px 18px rgba(0,0,0,0.25);
+    transition: 0.3s ease;
+}
+
+#goreale-chatbot-button:hover {
+    background: var(--chat-green-dark);
+    transform: scale(1.06);
+}
+
+/* Chat window */
+#goreale-chatbot {
+    position: fixed;
+    right: 22px;
+    bottom: 98px;
+    width: 360px;
+    max-width: calc(100vw - 30px);
+    height: 520px;
+    max-height: calc(100vh - 125px);
+    display: none;
+    flex-direction: column;
+    background: var(--chat-white);
+    border-radius: 16px;
+    overflow: hidden;
+    z-index: 9999;
+    box-shadow: 0 8px 35px rgba(0,0,0,0.25);
+    border: 1px solid var(--chat-border);
+    font-family: Arial, sans-serif;
+}
+
+/* Header */
+#goreale-chatbot-header {
+    background: var(--chat-green);
+    color: white;
+    padding: 16px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+
+#goreale-chatbot-header h3 {
+    margin: 0;
+    font-size: 16px;
+    font-weight: 700;
+}
+
+#goreale-chatbot-header p {
+    margin: 5px 0 0;
+    font-size: 12px;
+    opacity: 0.9;
+}
+
+#goreale-chatbot-close {
+    background: transparent;
+    color: white;
+    border: none;
+    font-size: 25px;
+    cursor: pointer;
+}
+
+/* Messages area */
+#goreale-chatbot-messages {
+    flex: 1;
+    padding: 15px;
+    overflow-y: auto;
+    background: var(--chat-ivory);
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+/* Individual messages */
+.goreale-chat-message {
+    max-width: 85%;
+    padding: 11px 13px;
+    border-radius: 13px;
+    font-size: 14px;
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+}
+
+.goreale-chat-message.bot {
+    align-self: flex-start;
+    background: white;
+    color: var(--chat-text);
+    border: 1px solid var(--chat-border);
+    border-bottom-left-radius: 3px;
+}
+
+.goreale-chat-message.user {
+    align-self: flex-end;
+    background: var(--chat-green);
+    color: white;
+    border-bottom-right-radius: 3px;
+}
+
+/* Input section */
+#goreale-chatbot-input-area {
+    display: flex;
+    gap: 8px;
+    padding: 12px;
+    background: white;
+    border-top: 1px solid var(--chat-border);
+}
+
+#goreale-chatbot-input {
+    flex: 1;
+    min-width: 0;
+    padding: 12px;
+    border: 1px solid var(--chat-border);
+    border-radius: 25px;
+    outline: none;
+    font-size: 14px;
+}
+
+#goreale-chatbot-input:focus {
+    border-color: var(--chat-green);
+}
+
+#goreale-chatbot-send {
+    width: 44px;
+    height: 44px;
+    flex-shrink: 0;
+    border: none;
+    border-radius: 50%;
+    background: var(--chat-green);
+    color: white;
+    font-size: 18px;
+    cursor: pointer;
+}
+
+#goreale-chatbot-send:hover {
+    background: var(--chat-green-dark);
+}
+
+#goreale-chatbot-send:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+/* Typing indicator */
+.goreale-chat-typing {
+    align-self: flex-start;
+    color: #666;
+    font-size: 12px;
+    padding: 8px 12px;
+}
+
+/* Mobile layout */
+@media (max-width: 480px) {
+    #goreale-chatbot {
+        right: 10px;
+        bottom: 85px;
+        width: calc(100vw - 20px);
+        height: min(560px, calc(100vh - 110px));
+        max-height: calc(100vh - 110px);
+    }
+
+    #goreale-chatbot-button {
+        right: 16px;
+        bottom: 16px;
+    }
+}
