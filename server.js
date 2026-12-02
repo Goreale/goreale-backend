@@ -9,7 +9,7 @@ const helmet = require("helmet");
 const cors = require("cors");
 const rateLimit = require("express-rate-limit");
 const path = require("path");
-
+const nodemailer = require("nodemailer");
 const app = express();
 const PgSession = connectPgSimple(session);
 // ======================================
@@ -631,6 +631,21 @@ async function initializeDatabase() {
 
     console.log("All GOREALE database systems initialized successfully.");
 }
+// ======================================
+// GOREALE GMAIL CONFIGURATION
+// ======================================
+
+const GMAIL_USER = process.env.GMAIL_USER;
+const GMAIL_APP_PASSWORD =
+    process.env.GMAIL_APP_PASSWORD?.replace(/\s/g, "");
+
+const mailTransporter = nodemailer.createTransport({
+    service: "gmail",
+    auth: {
+        user: GMAIL_USER,
+        pass: GMAIL_APP_PASSWORD
+    }
+});
 
 // ======================================
 // ADMIN LOGIN
@@ -789,9 +804,38 @@ app.post("/api/admin/logout", requireAdmin, (req, res) => {
         });
     });
 });
-// ==========================================
-// COLLABORATION APPLICATION POST API
-// ==========================================
+
+
+async function sendGorealeEmail({ to, subject, html }) {
+
+    if (!GMAIL_USER || !GMAIL_APP_PASSWORD) {
+        console.error("Gmail credentials are missing.");
+        return false;
+    }
+
+    try {
+        await mailTransporter.sendMail({
+            from: `"GOREALE Agricultural Innovators | No Reply" <${GMAIL_USER}>`,
+            replyTo: "gorealeinnovators@gmail.com",
+            to,
+            subject,
+            html
+        });
+
+        console.log("Email sent successfully to:", to);
+        return true;
+
+    } catch (error) {
+        console.error("Gmail delivery error:", error.message);
+        return false;
+    }
+}
+
+
+
+// ======================================
+// COLLABORATION APPLICATION SUBMISSION
+// ======================================
 
 app.post("/api/collaborations", async (req, res) => {
     try {
@@ -823,7 +867,10 @@ app.post("/api/collaborations", async (req, res) => {
             declaration
         } = req.body;
 
-        // Validate required information
+        // ======================================
+        // VALIDATE REQUIRED INFORMATION
+        // ======================================
+
         if (
             !applicantType ||
             !fullName ||
@@ -861,6 +908,10 @@ app.post("/api/collaborations", async (req, res) => {
                 message: "Please accept the declaration."
             });
         }
+
+        // ======================================
+        // SAVE APPLICATION TO DATABASE
+        // ======================================
 
         const result = await pool.query(
             `INSERT INTO collaboration_applications (
@@ -925,10 +976,79 @@ app.post("/api/collaborations", async (req, res) => {
             ]
         );
 
+        // ======================================
+        // SEND SUBMISSION CONFIRMATION
+        // NO-REPLY NOTIFICATION
+        // ======================================
+
+        const application = result.rows[0];
+
+        await sendGorealeEmail({
+            to: email.trim().toLowerCase(),
+
+            subject: "Collaboration Application Received - GOREALE",
+
+            html: `
+                <div style="font-family:Arial,sans-serif;background:#F5F5DC;padding:25px;">
+                    <div style="max-width:600px;margin:auto;background:white;padding:25px;border-radius:8px;">
+
+                        <h2 style="color:#355E3B;">
+                            GOREALE Agricultural Innovators
+                        </h2>
+
+                        <p>Dear ${fullName.trim()},</p>
+
+                        <p>
+                            Thank you for submitting your collaboration application.
+                        </p>
+
+                        <p>
+                            We have successfully received your application and our team will review it.
+                        </p>
+
+                        <p>
+                            <strong>Application ID:</strong> ${application.id}
+                        </p>
+
+                        <p>
+                            <strong>Proposal:</strong> ${proposalTitle.trim()}
+                        </p>
+
+                        <p>
+                            <strong>Status:</strong> Pending
+                        </p>
+
+                        <p>
+                            We appreciate your interest in working with GOREALE Agricultural Innovators.
+                        </p>
+
+                        <p style="color:#355E3B;">
+                            GOREALE Agricultural Innovators
+                        </p>
+
+                        <hr style="border:none;border-top:1px solid #ddd;margin-top:25px;">
+
+                        <p style="font-size:12px;color:#777;">
+                            This is an automated notification. Please do not reply directly to this email.
+                            For assistance, contact:
+                            <a href="mailto:gorealelinnovators@gmail.com">
+                                gorealeinnovators@gmail.com 
+                            </a>
+                        </p>
+
+                    </div>
+                </div>
+            `
+        });
+
+        // ======================================
+        // RETURN SUCCESS RESPONSE
+        // ======================================
+
         return res.status(201).json({
             success: true,
             message: "Your collaboration application has been submitted successfully.",
-            application: result.rows[0]
+            application: application
         });
 
     } catch (error) {
@@ -940,6 +1060,7 @@ app.post("/api/collaborations", async (req, res) => {
         });
     }
 });
+
 // ======================================
 // DASHBOARD STATISTICS
 // ======================================
@@ -1158,7 +1279,7 @@ app.get(
 
 // ======================================
 // UPDATE APPLICATION STATUS
-// APPROVAL GENERATES GAIUSIN SERIAL
+// NO-REPLY APPROVAL / REJECTION EMAILS
 // ======================================
 
 app.patch(
@@ -1192,18 +1313,35 @@ app.patch(
 
         try {
 
+            const previousResult = await pool.query(
+                `SELECT status FROM collaboration_applications WHERE id = $1`,
+                [id]
+            );
+
+            if (!previousResult.rowCount) {
+                return res.status(404).json({
+                    success: false,
+                    message: "Application not found."
+                });
+            }
+
+            const previousStatus = previousResult.rows[0].status;
+
+            // ======================================
+            // UPDATE APPLICATION
+            // ======================================
+
             const result = await pool.query(`
                 UPDATE collaboration_applications
                 SET
                     status = $2::VARCHAR(50),
 
                     serial_identifier = CASE
-                        WHEN $2::VARCHAR(50) = 'approved'
+                        WHEN $2 = 'approved'
                              AND serial_identifier IS NULL
                         THEN
                             'GAIUSIN-' ||
                             nextval('goreale_serial_sequence')::TEXT
-
                         ELSE serial_identifier
                     END,
 
@@ -1221,22 +1359,137 @@ app.patch(
 
             `, [id, status]);
 
-            if (!result.rowCount) {
-                return res.status(404).json({
-                    success: false,
-                    message: "Application not found."
+            const application = result.rows[0];
+
+            // ======================================
+            // SEND APPROVAL EMAIL
+            // ======================================
+
+            if (
+                status === "approved" &&
+                previousStatus !== "approved"
+            ) {
+
+                await sendGorealeEmail({
+
+                    to: application.email,
+
+                    subject: "Collaboration Application Approved - GOREALE",
+
+                    html: `
+                        <div style="font-family:Arial,sans-serif;background:#F5F5DC;padding:25px;">
+                            <div style="max-width:600px;margin:auto;background:white;padding:25px;border-radius:8px;">
+
+                                <h2 style="color:#355E3B;">
+                                    Congratulations!
+                                </h2>
+
+                                <p>Dear ${application.full_name},</p>
+
+                                <p>
+                                    We are pleased to inform you that your collaboration application has been approved.
+                                </p>
+
+                                <p>
+                                    <strong>Your GOREALE Identification Number:</strong>
+                                </p>
+
+                                <h2 style="color:#355E3B;">
+                                    ${application.serial_identifier}
+                                </h2>
+
+                                <p>
+                                    Please retain this identification number for future communication.
+                                </p>
+
+                                <p>
+                                    Thank you for choosing to collaborate with GOREALE Agricultural Innovators.
+                                </p>
+
+                                <p style="color:#355E3B;">
+                                    GOREALE Agricultural Innovators
+                                </p>
+
+                                <hr style="border:none;border-top:1px solid #ddd;margin-top:25px;">
+
+                                <p style="font-size:12px;color:#777;">
+                                    This is an automated notification. Please do not reply directly to this email.
+                                    For assistance, contact:
+                                    <a href="mailto:gorealeinnovators@gmail.com">
+                                        gorealelinnovators@gmail.com
+                                    </a>
+                                </p>
+
+                            </div>
+                        </div>
+                    `
                 });
             }
 
-            const application = result.rows[0];
+            // ======================================
+            // SEND REJECTION EMAIL
+            // ======================================
+
+            if (
+                status === "rejected" &&
+                previousStatus !== "rejected"
+            ) {
+
+                await sendGorealeEmail({
+
+                    to: application.email,
+
+                    subject: "Collaboration Application Update - GOREALE",
+
+                    html: `
+                        <div style="font-family:Arial,sans-serif;background:#F5F5DC;padding:25px;">
+                            <div style="max-width:600px;margin:auto;background:white;padding:25px;border-radius:8px;">
+
+                                <h2 style="color:#355E3B;">
+                                    Application Update
+                                </h2>
+
+                                <p>Dear ${application.full_name},</p>
+
+                                <p>
+                                    Thank you for your interest in collaborating with GOREALE Agricultural Innovators.
+                                </p>
+
+                                <p>
+                                    After reviewing your application, we regret to inform you that it has not been approved at this time.
+                                </p>
+
+                                <p>
+                                    We sincerely appreciate your time and interest in our initiatives.
+                                </p>
+
+                                <p style="color:#355E3B;">
+                                    GOREALE Agricultural Innovators
+                                </p>
+
+                                <hr style="border:none;border-top:1px solid #ddd;margin-top:25px;">
+
+                                <p style="font-size:12px;color:#777;">
+                                    This is an automated notification. Please do not reply directly to this email.
+                                    For assistance, contact:
+                                    <a href="mailto:gorealeinnovators@gmail.com">
+                                        gorealelinnovators@gmail.com
+                                    </a>
+                                </p>
+
+                            </div>
+                        </div>
+                    `
+                });
+            }
+
+            // ======================================
+            // RESPONSE
+            // ======================================
 
             return res.json({
                 success: true,
-
-                message: status === "approved"
-                    ? "Application approved successfully."
-                    : "Application status updated successfully.",
-
+                message: "Application status updated successfully.",
                 application: {
                     id: application.id,
                     fullName: application.full_name,
@@ -1249,7 +1502,7 @@ app.patch(
 
         } catch (error) {
 
-            console.error("Approval error:", error);
+            console.error("Application status update error:", error);
 
             return res.status(500).json({
                 success: false,
