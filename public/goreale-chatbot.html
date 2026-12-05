@@ -1,0 +1,448 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#355E3B">
+  <meta name="description" content="GOREALE Agricultural Innovators AI Assistant">
+  <title>GOREALE AI Assistant</title>
+
+  <style>
+    :root {
+      --goreale-green: #355E3B;
+      --goreale-green-dark: #24452B;
+      --goreale-ivory: #F5F5DC;
+      --goreale-white: #FFFFFF;
+      --goreale-text: #333333;
+      --goreale-border: #D9DDCE;
+    }
+
+    * { box-sizing: border-box; }
+
+    /* Floating forest-green chat icon */
+    #gai-chat-launch {
+      position: fixed;
+      right: 22px;
+      bottom: 22px;
+      width: 62px;
+      height: 62px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0;
+      border: 0;
+      border-radius: 50%;
+      background: var(--goreale-green);
+      color: var(--goreale-ivory);
+      cursor: pointer;
+      z-index: 99998;
+      box-shadow: 0 5px 18px rgba(0,0,0,.25);
+      transition: background .25s ease, transform .25s ease;
+    }
+
+    #gai-chat-launch:hover {
+      background: var(--goreale-green-dark);
+      transform: scale(1.07);
+    }
+
+    #gai-chat-launch:focus-visible,
+    #gai-chat-close:focus-visible,
+    #gai-chat-send:focus-visible,
+    #gai-chat-input:focus-visible {
+      outline: 3px solid #A7C9A8;
+      outline-offset: 3px;
+    }
+
+    #gai-chat-launch svg {
+      width: 29px;
+      height: 29px;
+      fill: none;
+      stroke: currentColor;
+      stroke-width: 1.8;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+
+    /* Chat panel */
+    #gai-chat-panel {
+      position: fixed;
+      right: 22px;
+      bottom: 98px;
+      width: 370px;
+      max-width: calc(100vw - 28px);
+      height: 570px;
+      max-height: calc(100vh - 120px);
+      display: none;
+      flex-direction: column;
+      overflow: hidden;
+      background: var(--goreale-white);
+      color: var(--goreale-text);
+      border: 1px solid var(--goreale-border);
+      border-radius: 16px;
+      box-shadow: 0 10px 36px rgba(0,0,0,.24);
+      z-index: 99999;
+      font: 14px Arial, sans-serif;
+    }
+
+    #gai-chat-panel.is-open { display: flex; }
+
+    #gai-chat-head {
+      flex: 0 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 15px 16px;
+      background: var(--goreale-green);
+      color: var(--goreale-white);
+    }
+
+    #gai-chat-head strong {
+      display: block;
+      font-size: 15px;
+    }
+
+    #gai-chat-head small {
+      display: block;
+      margin-top: 4px;
+      font-size: 12px;
+      opacity: .9;
+    }
+
+    #gai-chat-close {
+      flex: 0 0 auto;
+      width: 34px;
+      height: 34px;
+      padding: 0;
+      border: 0;
+      border-radius: 50%;
+      background: transparent;
+      color: white;
+      font-size: 25px;
+      line-height: 1;
+      cursor: pointer;
+    }
+
+    #gai-chat-close:hover { background: rgba(255,255,255,.15); }
+
+    #gai-chat-log {
+      flex: 1 1 auto;
+      min-height: 0;
+      overflow-y: auto;
+      padding: 14px;
+      background: var(--goreale-ivory);
+      overscroll-behavior: contain;
+    }
+
+    .gai-msg {
+      max-width: 88%;
+      width: fit-content;
+      margin: 8px 0;
+      padding: 10px 12px;
+      border-radius: 12px;
+      line-height: 1.5;
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+    }
+
+    .gai-user {
+      margin-left: auto;
+      background: var(--goreale-green);
+      color: white;
+      border-bottom-right-radius: 3px;
+    }
+
+    .gai-bot {
+      margin-right: auto;
+      background: white;
+      color: var(--goreale-text);
+      border: 1px solid var(--goreale-border);
+      border-bottom-left-radius: 3px;
+    }
+
+    .gai-sources {
+      margin-top: 9px;
+      font-size: 12px;
+    }
+
+    .gai-sources a {
+      display: block;
+      margin-top: 5px;
+      color: var(--goreale-green);
+      overflow-wrap: anywhere;
+    }
+
+    #gai-chat-form {
+      flex: 0 0 auto;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 11px;
+      background: white;
+      border-top: 1px solid var(--goreale-border);
+    }
+
+    #gai-chat-input {
+      flex: 1 1 auto;
+      min-width: 0;
+      padding: 12px;
+      border: 1px solid #C9D1C4;
+      border-radius: 22px;
+      outline-color: var(--goreale-green);
+      font: 14px Arial, sans-serif;
+    }
+
+    #gai-chat-send {
+      flex: 0 0 auto;
+      min-width: 58px;
+      height: 42px;
+      padding: 0 13px;
+      border: 0;
+      border-radius: 22px;
+      background: var(--goreale-green);
+      color: white;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    #gai-chat-send:hover { background: var(--goreale-green-dark); }
+    #gai-chat-send:disabled { opacity: .55; cursor: wait; }
+
+    @media (max-width: 480px) {
+      #gai-chat-launch {
+        right: 16px;
+        bottom: 16px;
+        width: 58px;
+        height: 58px;
+      }
+
+      #gai-chat-panel {
+        right: 10px;
+        bottom: 84px;
+        width: calc(100vw - 20px);
+        height: min(590px, calc(100vh - 105px));
+        max-height: calc(100vh - 105px);
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      #gai-chat-launch { transition: none; }
+    }
+  </style>
+</head>
+
+<body>
+  <script>
+    (() => {
+      "use strict";
+
+      // Prevent the widget from being initialized more than once on a page.
+      if (window.__GOREALE_CHATBOT_LOADED__) return;
+      window.__GOREALE_CHATBOT_LOADED__ = true;
+
+      // Keep this URL aligned with the backend POST route.
+      const API_URL = "https://goreale-backend.onrender.com/api/chat";
+      const REQUEST_TIMEOUT_MS = 45000;
+      const MAX_MESSAGE_LENGTH = 1500;
+      const history = [];
+
+      const launcher = document.createElement("button");
+      launcher.id = "gai-chat-launch";
+      launcher.type = "button";
+      launcher.setAttribute("aria-label", "Open GOREALE AI Assistant");
+      launcher.setAttribute("title", "Chat with GOREALE AI");
+      launcher.setAttribute("aria-controls", "gai-chat-panel");
+      launcher.setAttribute("aria-expanded", "false");
+      launcher.innerHTML = `
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M21 11.5a8.5 8.5 0 0 1-12.2 7.6L3 21l1.9-5.8A8.5 8.5 0 1 1 21 11.5Z"></path>
+        </svg>
+      `;
+
+      const panel = document.createElement("section");
+      panel.id = "gai-chat-panel";
+      panel.setAttribute("role", "dialog");
+      panel.setAttribute("aria-label", "GOREALE AI Assistant");
+      panel.setAttribute("aria-modal", "false");
+
+      panel.innerHTML = `
+        <div id="gai-chat-head">
+          <div>
+            <strong>GOREALE AI Assistant</strong>
+            <small>Ask about GOREALE or agricultural knowledge</small>
+          </div>
+          <button id="gai-chat-close" type="button" aria-label="Close chat">×</button>
+        </div>
+        <div id="gai-chat-log" aria-live="polite" aria-relevant="additions"></div>
+        <form id="gai-chat-form">
+          <input
+            id="gai-chat-input"
+            type="text"
+            maxlength="${MAX_MESSAGE_LENGTH}"
+            autocomplete="off"
+            placeholder="Type your question..."
+            aria-label="Your question"
+            required
+          >
+          <button id="gai-chat-send" type="submit">Send</button>
+        </form>
+      `;
+
+      document.body.append(launcher, panel);
+
+      const log = panel.querySelector("#gai-chat-log");
+      const form = panel.querySelector("#gai-chat-form");
+      const input = panel.querySelector("#gai-chat-input");
+      const sendButton = panel.querySelector("#gai-chat-send");
+      const closeButton = panel.querySelector("#gai-chat-close");
+
+      function scrollToLatest() {
+        log.scrollTop = log.scrollHeight;
+      }
+
+      function addMessage(message, sender, sources = []) {
+        const bubble = document.createElement("div");
+        bubble.className = `gai-msg ${sender === "user" ? "gai-user" : "gai-bot"}`;
+        bubble.textContent = String(message ?? "");
+
+        if (Array.isArray(sources) && sources.length > 0) {
+          const sourceBox = document.createElement("div");
+          sourceBox.className = "gai-sources";
+          sourceBox.textContent = "Website sources:";
+
+          sources.forEach(source => {
+            if (!source || typeof source.url !== "string") return;
+
+            try {
+              const url = new URL(source.url);
+              if (url.protocol !== "https:" && url.protocol !== "http:") return;
+
+              const link = document.createElement("a");
+              link.href = url.href;
+              link.target = "_blank";
+              link.rel = "noopener noreferrer";
+              link.textContent = source.title || url.hostname;
+              sourceBox.appendChild(link);
+            } catch {
+              // Ignore malformed source URLs.
+            }
+          });
+
+          if (sourceBox.children.length > 0) bubble.appendChild(sourceBox);
+        }
+
+        log.appendChild(bubble);
+        scrollToLatest();
+        return bubble;
+      }
+
+      function openChat() {
+        panel.classList.add("is-open");
+        launcher.style.display = "none";
+        launcher.setAttribute("aria-expanded", "true");
+        input.focus();
+      }
+
+      function closeChat() {
+        panel.classList.remove("is-open");
+        launcher.style.display = "flex";
+        launcher.setAttribute("aria-expanded", "false");
+        launcher.focus();
+      }
+
+      addMessage(
+        "Welcome! Ask me about GOREALE Agricultural Innovators or any agricultural topic.",
+        "bot"
+      );
+
+      launcher.addEventListener("click", openChat);
+      closeButton.addEventListener("click", closeChat);
+
+      document.addEventListener("keydown", event => {
+        if (event.key === "Escape" && panel.classList.contains("is-open")) {
+          closeChat();
+        }
+      });
+
+      form.addEventListener("submit", async event => {
+        event.preventDefault();
+
+        const message = input.value.trim();
+        if (!message || sendButton.disabled) return;
+
+        if (message.length > MAX_MESSAGE_LENGTH) {
+          addMessage(`Please keep your message under ${MAX_MESSAGE_LENGTH} characters.`, "bot");
+          return;
+        }
+
+        addMessage(message, "user");
+        input.value = "";
+        sendButton.disabled = true;
+        sendButton.textContent = "...";
+
+        const waiting = addMessage("Thinking...", "bot");
+        const controller = new AbortController();
+        const timeoutId = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
+
+        try {
+          const response = await fetch(API_URL, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              message,
+              history: history.slice(-8)
+            }),
+            signal: controller.signal
+          });
+
+          const rawBody = await response.text();
+          let data;
+
+          try {
+            data = rawBody ? JSON.parse(rawBody) : {};
+          } catch {
+            throw new Error("The server returned an unexpected response. Please try again later.");
+          }
+
+          waiting.remove();
+
+          if (!response.ok) {
+            throw new Error(data.message || `The server returned error ${response.status}.`);
+          }
+
+          if (!data.success || typeof data.answer !== "string") {
+            throw new Error(data.message || "The assistant could not provide a response.");
+          }
+
+          addMessage(data.answer, "bot", data.sources || []);
+
+          history.push(
+            { role: "user", content: message },
+            { role: "assistant", content: data.answer }
+          );
+
+          if (history.length > 12) {
+            history.splice(0, history.length - 12);
+          }
+        } catch (error) {
+          waiting.remove();
+
+          if (error.name === "AbortError") {
+            addMessage("The request took too long. Please try again.", "bot");
+          } else if (error instanceof TypeError) {
+            addMessage("Unable to connect to GOREALE AI. Please check your connection and try again.", "bot");
+          } else {
+            addMessage(error.message || "Connection error. Please try again.", "bot");
+          }
+        } finally {
+          clearTimeout(timeoutId);
+          sendButton.disabled = false;
+          sendButton.textContent = "Send";
+          input.focus();
+        }
+      });
+    })();
+  </script>
+</body>
+</html>
+
