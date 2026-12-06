@@ -1,4 +1,3 @@
-
 <!doctype html>
 <html lang="en">
 <head>
@@ -7,1670 +6,518 @@
 <meta name="robots" content="noindex,nofollow">
 <meta name="theme-color" content="#355E3B">
 <title>GOREALE | Administration Dashboard</title>
-
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-
 <style>
-:root{
---green:#355E3B;
---deep:#24452B;
---gold:#D6A642;
---ivory:#F5F5DC;
---white:#fff;
---brown:#8B5A2B;
---charcoal:#454545;
---muted:#777;
---border:#DADFD4;
---soft:#EEF1E9;
-}
-
-*{box-sizing:border-box;margin:0;padding:0}
-
-body{
-min-height:100vh;
-background:var(--ivory);
-color:var(--charcoal);
-font:13px/1.65 Montserrat,sans-serif;
-}
-
-button,input,select{font:inherit}
-button{cursor:pointer}
-
-button:focus-visible,
-input:focus-visible,
-select:focus-visible{
-outline:3px solid #d6a64280;
-outline-offset:2px;
-}
-
-.hidden{display:none!important}
-
-header{
-position:sticky;
-top:0;
-z-index:5;
-min-height:76px;
-padding:10px 5%;
-display:flex;
-align-items:center;
-justify-content:space-between;
-gap:15px;
-background:var(--green);
-box-shadow:0 3px 12px #0002;
-}
-
-header img{
-width:150px;
-max-width:42vw;
-max-height:60px;
-object-fit:contain;
-}
-
-header span{
-color:var(--ivory);
-font-size:11px;
-font-weight:700;
-margin-left:auto;
-}
-
-button{
-border-radius:5px;
-font-weight:700;
-transition:.2s;
-}
-
-.logout{
-padding:9px 15px;
-border:1px solid white;
-background:transparent;
-color:white;
-}
-
-.logout:hover{
-background:var(--gold);
-color:var(--charcoal);
-border-color:var(--gold);
-}
-
-main{
-width:min(1400px,100%);
-margin:auto;
-padding:32px 5% 45px;
-}
-
-.welcome{
-display:flex;
-align-items:flex-end;
-justify-content:space-between;
-gap:15px;
-margin-bottom:24px;
-}
-
-.welcome h1{
-font-size:clamp(21px,3vw,27px);
-line-height:1.3;
-color:var(--green);
-font-weight:800;
-}
-
-.welcome p{
-margin-top:5px;
-color:var(--muted);
-}
-
-.secondary,.refresh{
-padding:9px 13px;
-border:1px solid var(--border);
-background:white;
-color:var(--green);
-}
-
-.secondary:hover,.refresh:hover{
-background:var(--green);
-color:white;
-border-color:var(--green);
-}
-
-.stats{
-display:grid;
-grid-template-columns:repeat(3,minmax(0,1fr));
-gap:14px;
-margin-bottom:28px;
-}
-
-.stat{
-padding:18px;
-background:white;
-border:1px solid var(--border);
-border-radius:8px;
-box-shadow:0 5px 20px #24452b0b;
-min-width:0;
-}
-
-.stat span{
-display:block;
-color:var(--muted);
-font-size:10px;
-font-weight:800;
-text-transform:uppercase;
-overflow-wrap:anywhere;
-}
-
-.stat strong{
-display:block;
-margin-top:8px;
-color:var(--green);
-font-size:27px;
-font-weight:800;
-}
-
-.panel{
-overflow:hidden;
-background:white;
-border:1px solid var(--border);
-border-radius:9px;
-box-shadow:0 5px 20px #24452b0b;
-}
-
-.panel-head{
-padding:19px;
-display:flex;
-justify-content:space-between;
-align-items:center;
-gap:14px;
-flex-wrap:wrap;
-}
-
-.panel h2{
-font-size:16px;
-color:var(--green);
-font-weight:800;
-}
-
-.panel-head p{
-font-size:11px;
-color:var(--muted);
-margin-top:3px;
-}
-
-.filters{
-display:flex;
-gap:8px;
-flex-wrap:wrap;
-}
-
-.filters input,
-.filters select,
-.modal-actions select{
-min-height:39px;
-padding:9px 11px;
-border:1px solid var(--border);
-border-radius:5px;
-background:var(--ivory);
-color:var(--charcoal);
-}
-
-.filters input{min-width:220px}
-
-.filters input:focus,
-.filters select:focus{
-outline:none;
-border-color:var(--green);
-}
-
-.table-scroll{
-overflow-x:auto;
-width:100%;
--webkit-overflow-scrolling:touch;
-}
-
-table{
-width:100%;
-min-width:1150px;
-border-collapse:collapse;
-}
-
-th,td{
-padding:13px 14px;
-text-align:left;
-vertical-align:middle;
-border-top:1px solid var(--border);
-}
-
-th{
-background:var(--soft);
-color:var(--green);
-font-size:10px;
-font-weight:800;
-text-transform:uppercase;
-white-space:nowrap;
-}
-
-td{
-font-size:11px;
-overflow-wrap:anywhere;
-}
-
-tbody tr:hover{background:#fafaf2}
-
-.status{
-display:inline-block;
-padding:5px 9px;
-border-radius:20px;
-background:var(--soft);
-color:var(--green);
-font-size:10px;
-font-weight:800;
-text-transform:capitalize;
-white-space:nowrap;
-}
-
-.status.approved{
-background:#e2f2e5;
-color:#28683a;
-}
-
-.status.rejected{
-background:#f9e7e5;
-color:#9b3028;
-}
-
-.status.under_review{
-background:#fff2d2;
-color:#815b14;
-}
-
-.serial{
-font-weight:800;
-color:var(--green);
-white-space:nowrap;
-}
-
-.empty{
-text-align:center!important;
-padding:28px!important;
-color:var(--muted);
-}
-
-.pagination{
-padding:16px 19px;
-display:flex;
-justify-content:space-between;
-align-items:center;
-gap:10px;
-flex-wrap:wrap;
-color:var(--muted);
-font-size:11px;
-}
-
-.pagination div{
-display:flex;
-gap:8px;
-}
-
-.pagination button:disabled{
-opacity:.45;
-cursor:not-allowed;
-}
-
-.notice{
-margin:0 19px 16px;
-padding:10px 12px;
-border-radius:5px;
-background:#fff2d2;
-color:#76530e;
-font-size:11px;
-}
-
-.notice.error{
-background:#f9e7e5;
-color:#922d26;
-}
-
-.notice.success{
-background:#e2f2e5;
-color:#28683a;
-}
-
-.modal{
-position:fixed;
-inset:0;
-z-index:20;
-display:grid;
-place-items:center;
-padding:15px;
-background:#000a;
-}
-
-.modal-content{
-width:min(820px,100%);
-max-height:90vh;
-overflow:auto;
-padding:24px;
-background:white;
-border-radius:10px;
-}
-
-.modal-head{
-display:flex;
-justify-content:space-between;
-align-items:center;
-gap:12px;
-margin-bottom:19px;
-}
-
-.modal-head h2{
-font-size:19px;
-color:var(--green);
-}
-
-.close{
-width:35px;
-height:35px;
-border:0;
-background:var(--soft);
-font-size:23px;
-color:var(--charcoal);
-}
-
-.details{
-display:grid;
-grid-template-columns:repeat(2,minmax(0,1fr));
-gap:12px;
-}
-
-.detail{
-min-width:0;
-padding:12px;
-background:var(--ivory);
-border:1px solid var(--border);
-border-radius:6px;
-overflow-wrap:anywhere;
-}
-
-.detail.full{grid-column:1/-1}
-
-.detail label{
-display:block;
-margin-bottom:5px;
-color:var(--green);
-font-size:9px;
-font-weight:800;
-text-transform:uppercase;
-}
-
-.detail p{
-white-space:pre-wrap;
-line-height:1.8;
-overflow-wrap:anywhere;
-}
-
-.modal-actions{
-display:flex;
-gap:9px;
-flex-wrap:wrap;
-margin-top:19px;
-}
-
-.primary{
-padding:10px 15px;
-border:0;
-background:var(--green);
-color:white;
-}
-
-.primary:hover{
-background:var(--deep);
-color:var(--gold);
-}
-
-.approve{
-padding:10px 15px;
-border:0;
-background:#28683a;
-color:white;
-}
-
-.approve:hover{background:#194b28}
-
-.reject{
-padding:10px 15px;
-border:0;
-background:#a83232;
-color:white;
-}
-
-.reject:hover{background:#7d2020}
-
-.danger{
-padding:9px 13px;
-border:1px solid #e4bdb9;
-background:white;
-color:#a83232;
-}
-
-.danger:hover{
-background:#a83232;
-color:white;
-}
-
-.message{
-margin-top:12px;
-color:var(--brown);
-font-size:11px;
-}
-
-button:disabled{
-opacity:.55;
-cursor:not-allowed;
-}
-
-footer{
-text-align:center;
-padding:18px 5%;
-color:var(--muted);
-font-size:10px;
-}
-
-@media(max-width:850px){
-.stats{grid-template-columns:repeat(2,minmax(0,1fr))}
-}
-
-@media(max-width:600px){
-header{
-padding:10px 4%;
-min-height:68px;
-}
-header img{width:125px}
-header span{display:none}
-main{padding:23px 4% 35px}
-.welcome{
-align-items:flex-start;
-flex-direction:column;
-}
-.stats{gap:9px}
-.stat{padding:14px 11px}
-.stat strong{font-size:23px}
-.panel-head{
-padding:15px;
-align-items:flex-start;
-}
-.filters{width:100%}
-.filters input,
-.filters select,
-.filters button{
-width:100%;
-min-width:0;
-}
-.details{grid-template-columns:1fr}
-.detail.full{grid-column:auto}
-.modal-content{padding:18px 14px}
-.modal-actions{flex-direction:column}
-.modal-actions>*{width:100%}
-.pagination div{width:100%}
-.pagination div button{flex:1}
-}
-
-@media(max-width:360px){
-.stats{grid-template-columns:1fr}
-.logout{padding:8px 10px;font-size:10px}
-}
+:root{--green:#355E3B;--deep:#24452B;--gold:#D6A642;--ivory:#F5F5DC;--white:#fff;--brown:#8B5A2B;--charcoal:#454545;--muted:#777;--border:#DADFD4;--soft:#EEF1E9}
+*{box-sizing:border-box;margin:0;padding:0}body{min-height:100vh;background:var(--ivory);color:var(--charcoal);font:13px/1.65 Montserrat,sans-serif}button,input,select{font:inherit}button{cursor:pointer}button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #d6a64280;outline-offset:2px}.hidden{display:none!important}
+header{position:sticky;top:0;z-index:5;min-height:76px;padding:10px 5%;display:flex;align-items:center;justify-content:space-between;gap:15px;background:var(--green);box-shadow:0 3px 12px #0002}header img{width:150px;max-width:42vw;max-height:60px;object-fit:contain}header span{color:var(--ivory);font-size:11px;font-weight:700;margin-left:auto}
+button{border-radius:5px;font-weight:700;transition:.2s}.logout{padding:9px 15px;border:1px solid white;background:transparent;color:white}.logout:hover{background:var(--gold);color:var(--charcoal);border-color:var(--gold)}
+main{width:min(1400px,100%);margin:auto;padding:32px 5% 45px}.welcome{display:flex;align-items:flex-end;justify-content:space-between;gap:15px;margin-bottom:24px}.welcome h1{font-size:clamp(21px,3vw,27px);line-height:1.3;color:var(--green);font-weight:800}.welcome p{margin-top:5px;color:var(--muted)}
+.secondary,.refresh{padding:9px 13px;border:1px solid var(--border);background:white;color:var(--green)}.secondary:hover,.refresh:hover{background:var(--green);color:white;border-color:var(--green)}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-bottom:28px}.stat{padding:18px;background:white;border:1px solid var(--border);border-radius:8px;box-shadow:0 5px 20px #24452b0b;min-width:0}.stat span{display:block;color:var(--muted);font-size:10px;font-weight:800;text-transform:uppercase;overflow-wrap:anywhere}.stat strong{display:block;margin-top:8px;color:var(--green);font-size:27px;font-weight:800}
+.panel{overflow:hidden;background:white;border:1px solid var(--border);border-radius:9px;box-shadow:0 5px 20px #24452b0b}.panel-head{padding:19px;display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap}.panel h2{font-size:16px;color:var(--green);font-weight:800}.panel-head p{font-size:11px;color:var(--muted);margin-top:3px}.filters{display:flex;gap:8px;flex-wrap:wrap}.filters input,.filters select,.modal-actions select{min-height:39px;padding:9px 11px;border:1px solid var(--border);border-radius:5px;background:var(--ivory);color:var(--charcoal)}.filters input{min-width:220px}.filters input:focus,.filters select:focus{outline:none;border-color:var(--green)}
+.table-scroll{overflow-x:auto;width:100%;-webkit-overflow-scrolling:touch}table{width:100%;min-width:900px;border-collapse:collapse}th,td{padding:13px 14px;text-align:left;vertical-align:middle;border-top:1px solid var(--border)}th{background:var(--soft);color:var(--green);font-size:10px;font-weight:800;text-transform:uppercase;white-space:nowrap}td{font-size:11px;overflow-wrap:anywhere}tbody tr:hover{background:#fafaf2}.status{display:inline-block;padding:5px 9px;border-radius:20px;background:var(--soft);color:var(--green);font-size:10px;font-weight:800;text-transform:capitalize;white-space:nowrap}.status.approved{background:#e2f2e5;color:#28683a}.status.rejected{background:#f9e7e5;color:#9b3028}.status.under_review{background:#fff2d2;color:#815b14}.empty{text-align:center!important;padding:28px!important;color:var(--muted)}
+.pagination{padding:16px 19px;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;color:var(--muted);font-size:11px}.pagination div{display:flex;gap:8px}.pagination button:disabled{opacity:.45;cursor:not-allowed}
+.notice{margin:0 19px 16px;padding:10px 12px;border-radius:5px;background:#fff2d2;color:#76530e;font-size:11px}.notice.error{background:#f9e7e5;color:#922d26}.notice.success{background:#e2f2e5;color:#28683a}
+.modal{position:fixed;inset:0;z-index:20;display:grid;place-items:center;padding:15px;background:#000a}.modal-content{width:min(820px,100%);max-height:90vh;overflow:auto;padding:24px;background:white;border-radius:10px}.modal-head{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:19px}.modal-head h2{font-size:19px;color:var(--green)}.close{width:35px;height:35px;border:0;background:var(--soft);font-size:23px;color:var(--charcoal)}.details{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.detail{min-width:0;padding:12px;background:var(--ivory);border:1px solid var(--border);border-radius:6px;overflow-wrap:anywhere}.detail.full{grid-column:1/-1}.detail label{display:block;margin-bottom:5px;color:var(--green);font-size:9px;font-weight:800;text-transform:uppercase}.detail p{white-space:pre-wrap;line-height:1.8;overflow-wrap:anywhere}.modal-actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:19px}.primary{padding:10px 15px;border:0;background:var(--green);color:white}.primary:hover{background:var(--deep);color:var(--gold)}.danger{padding:9px 13px;border:1px solid #e4bdb9;background:white;color:#a83232}.danger:hover{background:#a83232;color:white}.message{margin-top:12px;color:var(--brown);font-size:11px}footer{text-align:center;padding:18px 5%;color:var(--muted);font-size:10px}
+
+/* Helpdesk administration */
+.helpdesk-section{margin-top:28px}
+.helpdesk-stats{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px;margin:0 0 16px}
+.helpdesk-stat{padding:15px;background:#fff;border:1px solid var(--border);border-radius:8px;min-width:0}
+.helpdesk-stat span{display:block;color:var(--muted);font-size:9px;font-weight:800;text-transform:uppercase}
+.helpdesk-stat strong{display:block;margin-top:6px;color:var(--green);font-size:23px;font-weight:800}
+.ticket-actions{display:flex;gap:7px;align-items:center;flex-wrap:wrap}
+.ticket-priority{font-weight:800;text-transform:capitalize}
+.ticket-detail-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:11px}
+.ticket-detail{padding:11px;background:var(--ivory);border:1px solid var(--border);border-radius:6px;min-width:0;overflow-wrap:anywhere}
+.ticket-detail.full{grid-column:1/-1}
+.ticket-detail label{display:block;color:var(--green);font-size:9px;font-weight:800;text-transform:uppercase;margin-bottom:5px}
+.ticket-detail p{white-space:pre-wrap;line-height:1.75;overflow-wrap:anywhere}
+.ticket-editor{margin-top:18px;padding-top:16px;border-top:1px solid var(--border)}
+.ticket-editor label{display:block;margin:10px 0 5px;color:var(--green);font-size:10px;font-weight:800}
+.ticket-editor select,.ticket-editor textarea{width:100%;padding:10px;border:1px solid var(--border);border-radius:5px;background:#fff;color:var(--charcoal);font:inherit}
+.ticket-editor textarea{min-height:120px;resize:vertical}
+.status.pending{background:#fff2d2;color:#815b14}
+.status.in_progress{background:#e5f1ff;color:#245b91}
+.status.resolved{background:#e2f2e5;color:#28683a}
+.status.rejected{background:#f9e7e5;color:#9b3028}
+.status.under_review{background:#fff2d2;color:#815b14}
+@media(max-width:850px){.helpdesk-stats{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:600px){.helpdesk-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.ticket-detail-grid{grid-template-columns:1fr}.ticket-detail.full{grid-column:auto}}
+
+@media(max-width:850px){.stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:600px){header{padding:10px 4%;min-height:68px}header img{width:125px}header span{display:none}main{padding:23px 4% 35px}.welcome{align-items:flex-start;flex-direction:column}.stats{gap:9px}.stat{padding:14px 11px}.stat strong{font-size:23px}.panel-head{padding:15px;align-items:flex-start}.filters{width:100%}.filters input,.filters select,.filters button{width:100%;min-width:0}.details{grid-template-columns:1fr}.detail.full{grid-column:auto}.modal-content{padding:18px 14px}.modal-actions{flex-direction:column}.modal-actions>*{width:100%}.pagination div{width:100%}.pagination div button{flex:1}}
+@media(max-width:360px){.stats{grid-template-columns:1fr}.logout{padding:8px 10px;font-size:10px}}
 </style>
 </head>
-
 <body>
-
 <header>
-<a href="/admin/dashboard" aria-label="GOREALE dashboard">
-<img src="/images/goreale-logo.png" alt="GOREALE Agricultural Innovators">
-</a>
-
-<span id="adminIdentity">Administrator</span>
-
-<button class="logout" id="logoutButton" type="button">
-Log Out
-</button>
+  <a href="/admin/dashboard" aria-label="GOREALE dashboard"><img src="/images/goreale-logo.png" alt="GOREALE Agricultural Innovators"></a>
+  <span id="adminIdentity">Administrator</span>
+  <button class="logout" id="logoutButton" type="button">Log Out</button>
 </header>
-
 <main>
+  <section class="welcome">
+    <div><h1>Administration Dashboard</h1><p id="welcomeText">Manage collaboration applications and review submissions.</p></div>
+    <button class="refresh" id="refreshButton" type="button">Refresh dashboard</button>
+  </section>
+  <section aria-label="Application statistics"><div class="stats" id="statsGrid"><article class="stat"><span>Loading statistics</span><strong>—</strong></article></div></section>
+  <section class="panel" aria-labelledby="applicationsHeading">
+    <div class="panel-head">
+      <div><h2 id="applicationsHeading">Collaboration Applications</h2><p>Search, review and manage submitted applications.</p></div>
+      <div class="filters">
+        <input id="search" type="search" placeholder="Search name, email or organisation" aria-label="Search applications">
+        <select id="statusFilter" aria-label="Filter applications">
+          <option value="">All statuses</option><option value="pending">Pending</option><option value="under_review">Under Review</option><option value="approved">Approved</option><option value="rejected">Rejected</option>
+        </select>
+        <button class="secondary" id="searchButton" type="button">Search</button>
+      </div>
+    </div>
+    <div id="dashboardMessage" class="notice hidden" role="status" aria-live="polite"></div>
+    <div class="table-scroll"><table>
+      <thead><tr><th>ID</th><th>Applicant</th><th>Organisation</th><th>Email</th><th>Proposal</th><th>Status</th><th>Submitted</th><th>Action</th></tr></thead>
+      <tbody id="applicationsTable"><tr><td colspan="8" class="empty">Checking administrator session…</td></tr></tbody>
+    </table></div>
+    <div class="pagination"><span id="pageInfo">Page 1</span><div><button class="secondary" id="previousPage" type="button">Previous</button><button class="secondary" id="nextPage" type="button">Next</button></div></div>
+  </section>
 
-<section class="welcome">
-<div>
-<h1>Administration Dashboard</h1>
-<p id="welcomeText">
-Manage collaboration applications and review submissions.
-</p>
-</div>
-
-<button class="refresh" id="refreshButton" type="button">
-Refresh dashboard
-</button>
-</section>
-
-<section aria-label="Application statistics">
-<div class="stats" id="statsGrid">
-<article class="stat">
-<span>Loading statistics</span>
-<strong>—</strong>
-</article>
-</div>
-</section>
-
-<section class="panel" aria-labelledby="applicationsHeading">
-
-<div class="panel-head">
-<div>
-<h2 id="applicationsHeading">Collaboration Applications</h2>
-<p>Search, review and manage submitted applications.</p>
-</div>
-
-<div class="filters">
-<input
-id="search"
-type="search"
-placeholder="Search name, email or organisation"
-aria-label="Search applications"
->
-
-<select id="statusFilter" aria-label="Filter applications">
-<option value="">All statuses</option>
-<option value="pending">Pending</option>
-<option value="under_review">Under Review</option>
-<option value="approved">Approved</option>
-<option value="rejected">Rejected</option>
-</select>
-
-<button class="secondary" id="searchButton" type="button">
-Search
-</button>
-</div>
-</div>
-
-<div id="dashboardMessage" class="notice hidden" role="status" aria-live="polite"></div>
-
-<div class="table-scroll">
-<table>
-<thead>
-<tr>
-<th>ID</th>
-<th>Applicant</th>
-<th>Organisation</th>
-<th>Email</th>
-<th>Proposal</th>
-<th>Serial Identifier</th>
-<th>Status</th>
-<th>Submitted At</th>
-<th>Action</th>
-</tr>
-</thead>
-
-<tbody id="applicationsTable">
-<tr>
-<td colspan="9" class="empty">
-Checking administrator session…
-</td>
-</tr>
-</tbody>
-</table>
-</div>
-
-<div class="pagination">
-<span id="pageInfo">Page 1</span>
-
-<div>
-<button class="secondary" id="previousPage" type="button">
-Previous
-</button>
-
-<button class="secondary" id="nextPage" type="button">
-Next
-</button>
-</div>
-</div>
-
-</section>
+  <section class="helpdesk-section" aria-labelledby="helpdeskHeading">
+    <div class="welcome">
+      <div><h1 id="helpdeskHeading">Helpdesk Management</h1><p>Review support tickets, update progress and reply to clients.</p></div>
+      <button class="refresh" id="refreshTicketsButton" type="button">Refresh tickets</button>
+    </div>
+    <div class="helpdesk-stats" id="helpdeskStats">
+      <article class="helpdesk-stat"><span>Total Tickets</span><strong>—</strong></article>
+      <article class="helpdesk-stat"><span>Pending</span><strong>—</strong></article>
+      <article class="helpdesk-stat"><span>Under Review</span><strong>—</strong></article>
+      <article class="helpdesk-stat"><span>In Progress</span><strong>—</strong></article>
+      <article class="helpdesk-stat"><span>Resolved</span><strong>—</strong></article>
+    </div>
+    <div class="panel">
+      <div class="panel-head">
+        <div><h2>Support Tickets</h2><p>Open a ticket to view the request and send a response.</p></div>
+        <div class="filters">
+          <input id="ticketSearch" type="search" placeholder="Search ticket, name or email" aria-label="Search support tickets">
+          <select id="ticketStatusFilter" aria-label="Filter support tickets">
+            <option value="">All statuses</option>
+            <option value="pending">Pending</option>
+            <option value="under_review">Under Review</option>
+            <option value="in_progress">In Progress</option>
+            <option value="resolved">Resolved</option>
+            <option value="rejected">Rejected</option>
+          </select>
+          <button class="secondary" id="searchTicketsButton" type="button">Search</button>
+        </div>
+      </div>
+      <div id="ticketsMessage" class="notice hidden" role="status" aria-live="polite"></div>
+      <div class="table-scroll"><table>
+        <thead><tr><th>Ticket</th><th>Client</th><th>Email</th><th>Subject</th><th>Priority</th><th>Status</th><th>Submitted</th><th>Action</th></tr></thead>
+        <tbody id="ticketsTable"><tr><td colspan="8" class="empty">Tickets will load after administrator sign-in.</td></tr></tbody>
+      </table></div>
+    </div>
+  </section>
 </main>
+<footer>GOREALE Agricultural Innovators · Secure Administration Portal</footer>
 
-<footer>
-GOREALE Agricultural Innovators · Secure Administration Portal
-</footer>
-
-<!-- APPLICATION DETAILS MODAL -->
-
-<div
-id="detailsModal"
-class="modal hidden"
-role="dialog"
-aria-modal="true"
-aria-labelledby="detailsTitle"
->
-<div class="modal-content">
-
-<div class="modal-head">
-<h2 id="detailsTitle">Application Details</h2>
-
-<button
-class="close"
-id="closeModalButton"
-type="button"
-aria-label="Close"
->&times;</button>
+<div id="ticketModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="ticketModalTitle">
+  <div class="modal-content">
+    <div class="modal-head"><h2 id="ticketModalTitle">Support Ticket</h2><button class="close" id="closeTicketModalButton" type="button" aria-label="Close">&times;</button></div>
+    <div id="ticketDetails" class="ticket-detail-grid"></div>
+    <div class="ticket-editor">
+      <label for="ticketNewStatus">Update ticket status</label>
+      <select id="ticketNewStatus">
+        <option value="pending">Pending</option>
+        <option value="under_review">Under Review</option>
+        <option value="in_progress">In Progress</option>
+        <option value="resolved">Resolved</option>
+        <option value="rejected">Rejected</option>
+      </select>
+      <label for="ticketAdminReply">Reply to client</label>
+      <textarea id="ticketAdminReply" placeholder="Write a response that the client will see when tracking this ticket..."></textarea>
+      <div class="modal-actions"><button class="primary" id="saveTicketButton" type="button">Save Ticket Update</button></div>
+      <p id="ticketDetailMessage" class="message" role="status" aria-live="polite"></p>
+    </div>
+  </div>
 </div>
 
-<div id="detailsContent" class="details"></div>
-
-<div class="modal-actions">
-
-<button
-class="approve"
-id="approveButton"
-type="button"
->
-Approve Application
-</button>
-
-<button
-class="reject"
-id="rejectButton"
-type="button"
->
-Reject Application
-</button>
-
-<select id="newStatus" aria-label="New application status">
-<option value="pending">Pending</option>
-<option value="under_review">Under Review</option>
-<option value="approved">Approved</option>
-<option value="rejected">Rejected</option>
-</select>
-
-<button
-class="primary"
-id="updateStatusButton"
-type="button"
->
-Update Status
-</button>
-
-<button
-class="danger hidden"
-id="deleteButton"
-type="button"
->
-Delete Application
-</button>
-
-</div>
-
-<p id="detailMessage" class="message" role="status" aria-live="polite"></p>
-
-</div>
+<div id="detailsModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="detailsTitle">
+  <div class="modal-content">
+    <div class="modal-head"><h2 id="detailsTitle">Application Details</h2><button class="close" id="closeModalButton" type="button" aria-label="Close">&times;</button></div>
+    <div id="detailsContent" class="details"></div>
+    <div class="modal-actions">
+      <select id="newStatus" aria-label="New application status"><option value="pending">Pending</option><option value="under_review">Under Review</option><option value="approved">Approved</option><option value="rejected">Rejected</option></select>
+      <button class="primary" id="updateStatusButton" type="button">Update Status</button>
+      <button class="danger hidden" id="deleteButton" type="button">Delete Application</button>
+    </div>
+    <p id="detailMessage" class="message" role="status" aria-live="polite"></p>
+  </div>
 </div>
 
 <script>
 "use strict";
-
 const $ = id => document.getElementById(id);
-
 const PAGE_SIZE = 20;
-
-let currentPage = 1;
-let currentApplicationId = null;
-let currentApplication = null;
-let totalApplications = 0;
-let currentAdmin = null;
-let loading = false;
-
-
-// ======================================
-// API REQUEST
-// ======================================
+let currentPage = 1, currentApplicationId = null, totalApplications = 0, currentAdmin = null, loading = false;
+let helpdeskTickets = [], currentTicketNumber = null, ticketsLoading = false;
 
 async function api(url, options = {}) {
-
-    const response = await fetch(url, {
-        ...options,
-        credentials: "same-origin",
-        headers: {
-            "Content-Type": "application/json",
-            ...(options.headers || {})
-        }
-    });
-
-    const type = response.headers.get("content-type") || "";
-
-    const data = type.includes("application/json")
-        ? await response.json()
-        : { message: await response.text() };
-
-    if (response.status === 401) {
-        window.location.replace("/admin");
-        throw new Error("Your session has expired. Please sign in again.");
-    }
-
-    if (!response.ok) {
-        throw new Error(data.message || "Request failed.");
-    }
-
-    return data;
+  const response = await fetch(url, {
+    ...options,
+    credentials: "same-origin",
+    headers: {"Content-Type":"application/json", ...(options.headers || {})}
+  });
+  const type = response.headers.get("content-type") || "";
+  const data = type.includes("application/json") ? await response.json() : {message: await response.text()};
+  if (response.status === 401) {
+    window.location.replace("/admin");
+    throw new Error("Your session has expired. Please sign in again.");
+  }
+  if (!response.ok) throw new Error(data.message || "Request failed.");
+  return data;
 }
-
-
-// ======================================
-// NOTIFICATIONS
-// ======================================
-
 function notice(message, type = "error") {
-
-    $("dashboardMessage").textContent = message;
-
-    $("dashboardMessage").className = "notice " + type;
+  $("dashboardMessage").textContent = message;
+  $("dashboardMessage").className = "notice " + type;
 }
-
-function clearNotice() {
-
-    $("dashboardMessage").textContent = "";
-
-    $("dashboardMessage").className = "notice hidden";
-}
-
-
-// ======================================
-// LABEL FORMATTING
-// ======================================
-
-function labelize(key) {
-
-    return String(key)
-        .replace(/([a-z0-9])([A-Z])/g, "$1 $2")
-        .replace(/[_-]/g, " ")
-        .replace(/\b\w/g, c => c.toUpperCase());
-}
-
-
-// ======================================
-// DASHBOARD STATISTICS
-// ======================================
+function clearNotice() {$("dashboardMessage").textContent = ""; $("dashboardMessage").className = "notice hidden";}
+function labelize(key) {return String(key).replace(/([a-z0-9])([A-Z])/g,"$1 $2").replace(/[_-]/g," ").replace(/\b\w/g,c=>c.toUpperCase());}
 
 async function loadDashboard() {
-
-    try {
-
-        const data = await api("/api/admin/dashboard");
-
-        const stats = data.statistics || data.stats || {};
-
-        const grid = $("statsGrid");
-
-        grid.replaceChildren();
-
-        const entries = Object.entries(stats);
-
-        if (!entries.length) {
-            entries.push(["Statistics", "—"]);
-        }
-
-        entries.forEach(([key, value]) => {
-
-            const card = document.createElement("article");
-
-            card.className = "stat";
-
-            const title = document.createElement("span");
-
-            title.textContent = labelize(key);
-
-            const number = document.createElement("strong");
-
-            number.textContent = value == null ? "0" : String(value);
-
-            card.append(title, number);
-
-            grid.appendChild(card);
-
-        });
-
-    } catch (error) {
-
-        notice("Could not load statistics: " + error.message);
-
-    }
+  try {
+    const data = await api("/api/admin/dashboard");
+    const stats = data.statistics || data.stats || {};
+    const grid = $("statsGrid");
+    grid.replaceChildren();
+    const entries = Object.entries(stats);
+    if (!entries.length) entries.push(["Statistics", "—"]);
+    entries.forEach(([key,value]) => {
+      const card = document.createElement("article"); card.className = "stat";
+      const title = document.createElement("span"); title.textContent = labelize(key);
+      const number = document.createElement("strong"); number.textContent = value == null ? "0" : String(value);
+      card.append(title,number); grid.appendChild(card);
+    });
+  } catch (error) {notice("Could not load statistics: " + error.message);}
 }
-
-
-// ======================================
-// APPLICATION STATUS BADGE
-// ======================================
-
 function statusBadge(value) {
-
-    const status = document.createElement("span");
-
-    const name = String(value || "pending").toLowerCase();
-
-    status.className = "status " + name;
-
-    status.textContent = name.replace(/_/g, " ");
-
-    return status;
+  const status = document.createElement("span");
+  const name = String(value || "pending").toLowerCase();
+  status.className = "status " + name; status.textContent = name.replace(/_/g," ");
+  return status;
 }
-
-
-// ======================================
-// RENDER APPLICATION TABLE
-// ======================================
-
 function renderApplications(applications) {
-
-    const body = $("applicationsTable");
-
-    body.replaceChildren();
-
-    if (!Array.isArray(applications) || !applications.length) {
-
-        const row = document.createElement("tr");
-
-        const cell = document.createElement("td");
-
-        cell.colSpan = 9;
-
-        cell.className = "empty";
-
-        cell.textContent = "No applications found.";
-
-        row.appendChild(cell);
-
-        body.appendChild(row);
-
-        return;
-    }
-
-    applications.forEach(app => {
-
-        const row = document.createElement("tr");
-
-        [
-            app.id ?? "—",
-            app.full_name || "—",
-            app.organisation || "—",
-            app.email || "—",
-            app.proposal_title || "—"
-        ].forEach(value => {
-
-            const cell = document.createElement("td");
-
-            cell.textContent = String(value);
-
-            row.appendChild(cell);
-
-        });
-
-
-        // SERIAL IDENTIFIER
-
-        const serialCell = document.createElement("td");
-
-        serialCell.className = "serial";
-
-        serialCell.textContent =
-            app.serial_identifier || app.serialIdentifier || "Not assigned";
-
-        row.appendChild(serialCell);
-
-
-        // STATUS
-
-        const statusCell = document.createElement("td");
-
-        statusCell.appendChild(statusBadge(app.status));
-
-        row.appendChild(statusCell);
-
-
-        // SUBMISSION DATE
-
-        const dateCell = document.createElement("td");
-
-        const submittedDate = app.submitted_at || app.created_at;
-
-        const date = submittedDate ? new Date(submittedDate) : null;
-
-        dateCell.textContent =
-            date && !Number.isNaN(date.getTime())
-                ? date.toLocaleString()
-                : "—";
-
-        row.appendChild(dateCell);
-
-
-        // VIEW BUTTON
-
-        const actionCell = document.createElement("td");
-
-        const view = document.createElement("button");
-
-        view.type = "button";
-
-        view.className = "secondary";
-
-        view.textContent = "View";
-
-        view.addEventListener("click", () => viewApplication(app.id));
-
-        actionCell.appendChild(view);
-
-        row.appendChild(actionCell);
-
-        body.appendChild(row);
-
+  const body = $("applicationsTable"); body.replaceChildren();
+  if (!Array.isArray(applications) || !applications.length) {
+    const row = document.createElement("tr"), cell = document.createElement("td");
+    cell.colSpan = 8; cell.className = "empty"; cell.textContent = "No applications found.";
+    row.appendChild(cell); body.appendChild(row); return;
+  }
+  applications.forEach(app => {
+    const row = document.createElement("tr");
+    [app.id ?? "—",app.full_name || "—",app.organisation || "—",app.email || "—",app.proposal_title || "—"].forEach(value => {
+      const cell = document.createElement("td"); cell.textContent = String(value); row.appendChild(cell);
     });
+    const statusCell = document.createElement("td"); statusCell.appendChild(statusBadge(app.status)); row.appendChild(statusCell);
+    const dateCell = document.createElement("td"), date = app.submitted_at ? new Date(app.submitted_at) : null;
+    dateCell.textContent = date && !Number.isNaN(date.getTime()) ? date.toLocaleDateString() : "—"; row.appendChild(dateCell);
+    const actionCell = document.createElement("td"), view = document.createElement("button");
+    view.type = "button"; view.className = "secondary"; view.textContent = "View";
+    view.addEventListener("click", () => viewApplication(app.id)); actionCell.appendChild(view); row.appendChild(actionCell);
+    body.appendChild(row);
+  });
 }
-
-
-// ======================================
-// LOAD APPLICATIONS
-// ======================================
-
 async function loadApplications() {
-
-    if (loading) return;
-
-    loading = true;
-
-    $("applicationsTable").innerHTML =
-        '<tr><td colspan="9" class="empty">Loading applications…</td></tr>';
-
-    try {
-
-        const params = new URLSearchParams({
-
-            page: String(currentPage),
-
-            limit: String(PAGE_SIZE),
-
-            search: $("search").value.trim(),
-
-            status: $("statusFilter").value
-
-        });
-
-        const data = await api(
-            "/api/admin/applications?" + params.toString()
-        );
-
-        totalApplications = Number(data.total || 0);
-
-        renderApplications(data.applications || []);
-
-        const pages = Math.max(
-            1,
-            Math.ceil(totalApplications / PAGE_SIZE)
-        );
-
-        $("pageInfo").textContent =
-            `Page ${currentPage} of ${pages} · ${totalApplications} application(s)`;
-
-        $("previousPage").disabled = currentPage <= 1;
-
-        $("nextPage").disabled = currentPage >= pages;
-
-        clearNotice();
-
-    } catch (error) {
-
-        $("applicationsTable").innerHTML =
-            '<tr><td colspan="9" class="empty">Unable to load applications.</td></tr>';
-
-        notice("Could not load applications: " + error.message);
-
-    } finally {
-
-        loading = false;
-
-    }
-}
-
-
-// ======================================
-// REFRESH DASHBOARD
-// ======================================
-
-async function refreshDashboard() {
-
+  if (loading) return; loading = true;
+  $("applicationsTable").innerHTML = '<tr><td colspan="8" class="empty">Loading applications…</td></tr>';
+  try {
+    const params = new URLSearchParams({page:String(currentPage),limit:String(PAGE_SIZE),search:$("search").value.trim(),status:$("statusFilter").value});
+    const data = await api("/api/admin/applications?" + params.toString());
+    totalApplications = Number(data.total || 0);
+    renderApplications(data.applications || []);
+    const pages = Math.max(1,Math.ceil(totalApplications/PAGE_SIZE));
+    $("pageInfo").textContent = `Page ${currentPage} of ${pages} · ${totalApplications} application(s)`;
+    $("previousPage").disabled = currentPage <= 1; $("nextPage").disabled = currentPage >= pages;
     clearNotice();
-
-    await Promise.all([
-        loadDashboard(),
-        loadApplications()
-    ]);
+  } catch(error) {
+    $("applicationsTable").innerHTML = '<tr><td colspan="8" class="empty">Unable to load applications.</td></tr>';
+    notice("Could not load applications: " + error.message);
+  } finally {loading = false;}
 }
-
-
-// ======================================
-// PAGINATION
-// ======================================
-
+async function refreshDashboard() {clearNotice(); await Promise.all([loadDashboard(),loadApplications()]);}
 function changePage(direction) {
-
-    const pages = Math.max(
-        1,
-        Math.ceil(totalApplications / PAGE_SIZE)
-    );
-
-    currentPage = Math.max(
-        1,
-        Math.min(pages, currentPage + direction)
-    );
-
-    loadApplications();
+  const pages = Math.max(1,Math.ceil(totalApplications/PAGE_SIZE));
+  currentPage = Math.max(1,Math.min(pages,currentPage + direction)); loadApplications();
 }
-
-
-// ======================================
-// APPLICATION DETAIL LABELS
-// ======================================
-
 const detailLabels = {
-
-    applicant_type: "Applicant Category",
-
-    full_name: "Full Name",
-
-    organisation: "Organisation",
-
-    position: "Position",
-
-    email: "Email",
-
-    phone: "Phone",
-
-    country: "Country",
-
-    location: "Location",
-
-    website: "Website",
-
-    interests: "Collaboration Areas",
-
-    other_interest: "Other Interest",
-
-    collaboration_types: "Collaboration Approaches",
-
-    other_approach: "Other Approach",
-
-    proposal_title: "Proposal Title",
-
-    proposal_description: "Proposal Description",
-
-    proposed_role: "Proposed Role",
-
-    resources: "Resources",
-
-    expected_outcomes: "Expected Outcomes",
-
-    duration: "Duration",
-
-    start_date: "Start Date",
-
-    additional_information: "Additional Information",
-
-    profile_link: "Profile Link",
-
-    document_link: "Supporting Document",
-
-    referral: "Referral Source",
-
-    serial_identifier: "GOREALE Unique Serial Identifier",
-
-    status: "Application Status",
-
-    submitted_at: "Submitted At"
-
+  applicant_type:"Applicant Category",full_name:"Full Name",organisation:"Organisation",position:"Position",
+  email:"Email",phone:"Phone",country:"Country",location:"Location",website:"Website",interests:"Collaboration Areas",
+  other_interest:"Other Interest",collaboration_types:"Collaboration Approaches",other_approach:"Other Approach",
+  proposal_title:"Proposal Title",proposal_description:"Proposal Description",proposed_role:"Proposed Role",
+  resources:"Resources",expected_outcomes:"Expected Outcomes",duration:"Duration",start_date:"Start Date",
+  additional_information:"Additional Information",profile_link:"Profile Link",document_link:"Supporting Document",
+  referral:"Referral Source",serial_identifier:"GOREALE Unique Serial Identifier",status:"Application Status",submitted_at:"Submitted At"
 };
-
-
-// ======================================
-// FORMAT DETAIL VALUES
-// ======================================
-
-function valueText(value) {
-
-    return Array.isArray(value)
-        ? value.join(", ")
-        : (
-            value && typeof value === "object"
-                ? JSON.stringify(value, null, 2)
-                : String(value)
-        );
-}
-
-
-// ======================================
-// DISPLAY APPLICATION DETAILS
-// ======================================
-
-function renderApplicationDetails(app) {
-
-    currentApplication = app;
-
-    currentApplicationId = app.id;
-
-    $("newStatus").value = app.status || "pending";
-
-    $("detailsContent").replaceChildren();
-
-    Object.entries(detailLabels).forEach(([key, title]) => {
-
-        let value = app[key];
-
-        if (
-            (value === null || value === undefined || value === "") &&
-            key === "serial_identifier"
-        ) {
-            value = app.serialIdentifier;
-        }
-
-        if (value === null || value === undefined || value === "") {
-            return;
-        }
-
-        const box = document.createElement("div");
-
-        box.className = "detail";
-
-        if (
-            [
-                "proposal_description",
-                "proposed_role",
-                "resources",
-                "expected_outcomes",
-                "additional_information",
-                "interests",
-                "collaboration_types"
-            ].includes(key)
-        ) {
-            box.classList.add("full");
-        }
-
-        const heading = document.createElement("label");
-
-        heading.textContent = title;
-
-        const paragraph = document.createElement("p");
-
-        paragraph.textContent = valueText(value);
-
-        box.append(heading, paragraph);
-
-        $("detailsContent").appendChild(box);
-
-    });
-
-
-    // Update action button states.
-
-    const status = String(app.status || "pending").toLowerCase();
-
-    $("approveButton").disabled = status === "approved";
-
-    $("rejectButton").disabled = status === "rejected";
-
-    $("detailMessage").textContent = "";
-
-    $("detailsModal").classList.remove("hidden");
-
-}
-
-
-// ======================================
-// OPEN APPLICATION
-// ======================================
-
+function valueText(value) {return Array.isArray(value) ? value.join(", ") : (value && typeof value === "object" ? JSON.stringify(value,null,2) : String(value));}
 async function viewApplication(id) {
-
-    try {
-
-        const data = await api(
-            "/api/admin/applications/" + encodeURIComponent(id)
-        );
-
-        const app = data.application;
-
-        if (!app) {
-            throw new Error("Application details were not returned.");
-        }
-
-        renderApplicationDetails(app);
-
-        $("closeModalButton").focus();
-
-    } catch (error) {
-
-        notice("Unable to open application: " + error.message);
-
-    }
+  try {
+    const data = await api("/api/admin/applications/" + encodeURIComponent(id));
+    const app = data.application;
+    if (!app) throw new Error("Application details were not returned.");
+    currentApplicationId = app.id; $("newStatus").value = app.status || "pending"; $("detailsContent").replaceChildren(); $("detailMessage").textContent = "";
+    Object.entries(detailLabels).forEach(([key,title]) => {
+      const value = app[key]; if (value === null || value === undefined || value === "") return;
+      const box = document.createElement("div"); box.className = "detail";
+      if (["proposal_description","proposed_role","resources","expected_outcomes","additional_information","interests","collaboration_types"].includes(key)) box.classList.add("full");
+      const heading = document.createElement("label"); heading.textContent = title;
+      const paragraph = document.createElement("p"); paragraph.textContent = valueText(value);
+      box.append(heading,paragraph); $("detailsContent").appendChild(box);
+    });
+    $("detailsModal").classList.remove("hidden"); $("closeModalButton").focus();
+  } catch(error) {notice("Unable to open application: " + error.message);}
 }
-
-
-// ======================================
-// CLOSE DETAILS MODAL
-// ======================================
-
-function closeDetails() {
-
-    $("detailsModal").classList.add("hidden");
-
-    currentApplicationId = null;
-
-    currentApplication = null;
-
-}
-
-
-// ======================================
-// UPDATE APPLICATION STATUS
-// ======================================
-
-async function updateApplicationStatus(newStatus) {
-
-    if (!currentApplicationId) return;
-
-    if (!["pending", "under_review", "approved", "rejected"].includes(newStatus)) {
-
-        $("detailMessage").textContent = "Invalid application status.";
-
-        return;
-    }
-
-    const applicationId = currentApplicationId;
-
-    const actionName =
-        newStatus === "approved"
-            ? "approve"
-            : newStatus === "rejected"
-                ? "reject"
-                : "update";
-
-    const confirmed = confirm(
-        `Are you sure you want to ${actionName} this application?`
-    );
-
-    if (!confirmed) return;
-
-
-    const buttons = [
-        $("approveButton"),
-        $("rejectButton"),
-        $("updateStatusButton")
-    ];
-
-    buttons.forEach(button => button.disabled = true);
-
-    $("detailMessage").textContent = "Updating application status…";
-
-    try {
-
-        const data = await api(
-            "/api/admin/applications/" +
-            encodeURIComponent(applicationId) +
-            "/status",
-            {
-                method: "PATCH",
-
-                body: JSON.stringify({
-                    status: newStatus
-                })
-            }
-        );
-
-
-        // Refresh statistics and application table.
-
-        await Promise.all([
-            loadDashboard(),
-            loadApplications()
-        ]);
-
-
-        // Retrieve the updated application from the server.
-
-        const refreshed = await api(
-            "/api/admin/applications/" +
-            encodeURIComponent(applicationId)
-        );
-
-        const updatedApp = refreshed.application;
-
-        if (!updatedApp) {
-            throw new Error("Updated application details were not returned.");
-        }
-
-        renderApplicationDetails(updatedApp);
-
-
-        // Display the approval serial identifier.
-
-        const serial =
-            updatedApp.serial_identifier ||
-            updatedApp.serialIdentifier;
-
-        if (newStatus === "approved") {
-
-            $("detailMessage").textContent = serial
-                ? `Application approved successfully. GOREALE Serial Identifier: ${serial}`
-                : "Application approved. No serial identifier was returned. Check the server approval route.";
-
-        } else if (newStatus === "rejected") {
-
-            $("detailMessage").textContent =
-                "Application rejected successfully.";
-
-        } else {
-
-            $("detailMessage").textContent =
-                data.message || "Application status updated successfully.";
-
-        }
-
-    } catch (error) {
-
-        $("detailMessage").textContent =
-            "Status update failed: " + error.message;
-
-    } finally {
-
-        buttons.forEach(button => button.disabled = false);
-
-        if (currentApplication) {
-
-            const status = String(
-                currentApplication.status || "pending"
-            ).toLowerCase();
-
-            $("approveButton").disabled = status === "approved";
-
-            $("rejectButton").disabled = status === "rejected";
-
-        }
-
-    }
-
-}
-
-
-// ======================================
-// APPROVE APPLICATION
-// ======================================
-
-async function approveApplication() {
-
-    await updateApplicationStatus("approved");
-
-}
-
-
-// ======================================
-// REJECT APPLICATION
-// ======================================
-
-async function rejectApplication() {
-
-    await updateApplicationStatus("rejected");
-
-}
-
-
-// ======================================
-// GENERAL STATUS UPDATE
-// ======================================
-
+function closeDetails() {$("detailsModal").classList.add("hidden"); currentApplicationId = null;}
 async function updateStatus() {
-
-    await updateApplicationStatus($("newStatus").value);
-
+  if (!currentApplicationId) return;
+  const button = $("updateStatusButton"); button.disabled = true; button.textContent = "Updating…";
+  try {
+    const data = await api("/api/admin/applications/" + encodeURIComponent(currentApplicationId) + "/status", {
+      method:"PATCH",body:JSON.stringify({status:$("newStatus").value})
+    });
+    $("detailMessage").textContent = data.message || "Application status updated.";
+    await Promise.all([loadDashboard(),loadApplications()]);
+  } catch(error) {$("detailMessage").textContent = error.message;}
+  finally {button.disabled = false; button.textContent = "Update Status";}
 }
-
-
-// ======================================
-// DELETE APPLICATION
-// ======================================
-
 async function deleteApplication() {
-
-    if (!currentApplicationId) return;
-
-    if (!confirm(
-        "Permanently delete this application? This action cannot be undone."
-    )) {
-        return;
-    }
-
-    const button = $("deleteButton");
-
-    button.disabled = true;
-
-    button.textContent = "Deleting…";
-
-    try {
-
-        const data = await api(
-            "/api/admin/applications/" +
-            encodeURIComponent(currentApplicationId),
-            {
-                method: "DELETE",
-
-                body: JSON.stringify({})
-            }
-        );
-
-        closeDetails();
-
-        notice(
-            data.message || "Application deleted.",
-            "success"
-        );
-
-        await Promise.all([
-            loadDashboard(),
-            loadApplications()
-        ]);
-
-    } catch (error) {
-
-        $("detailMessage").textContent = error.message;
-
-    } finally {
-
-        button.disabled = false;
-
-        button.textContent = "Delete Application";
-
-    }
-
+  if (!currentApplicationId || !confirm("Permanently delete this application? This action cannot be undone.")) return;
+  const button = $("deleteButton"); button.disabled = true; button.textContent = "Deleting…";
+  try {
+    const data = await api("/api/admin/applications/" + encodeURIComponent(currentApplicationId),{method:"DELETE",body:JSON.stringify({})});
+    closeDetails(); notice(data.message || "Application deleted.","success");
+    await Promise.all([loadDashboard(),loadApplications()]);
+  } catch(error) {$("detailMessage").textContent = error.message;}
+  finally {button.disabled = false; button.textContent = "Delete Application";}
 }
 
-
-// ======================================
-// ADMIN LOGOUT
-// ======================================
+function ticketField(ticket, ...keys) {
+  for (const key of keys) {
+    if (ticket && ticket[key] !== undefined && ticket[key] !== null && ticket[key] !== "") return ticket[key];
+  }
+  return "—";
+}
+function ticketDate(value) {
+  if (!value) return "—";
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? "—" : date.toLocaleString();
+}
+function ticketNotice(message, type = "error") {
+  $("ticketsMessage").textContent = message;
+  $("ticketsMessage").className = "notice " + type;
+}
+function clearTicketNotice() {
+  $("ticketsMessage").textContent = "";
+  $("ticketsMessage").className = "notice hidden";
+}
+function renderHelpdeskStats(tickets) {
+  const counts = {
+    "Total Tickets": tickets.length,
+    "Pending": tickets.filter(t => String(ticketField(t,"status")).toLowerCase() === "pending").length,
+    "Under Review": tickets.filter(t => String(ticketField(t,"status")).toLowerCase() === "under_review").length,
+    "In Progress": tickets.filter(t => String(ticketField(t,"status")).toLowerCase() === "in_progress").length,
+    "Resolved": tickets.filter(t => String(ticketField(t,"status")).toLowerCase() === "resolved").length
+  };
+  const grid = $("helpdeskStats");
+  grid.replaceChildren();
+  Object.entries(counts).forEach(([label,count]) => {
+    const card = document.createElement("article"); card.className = "helpdesk-stat";
+    const title = document.createElement("span"); title.textContent = label;
+    const number = document.createElement("strong"); number.textContent = String(count);
+    card.append(title,number); grid.appendChild(card);
+  });
+}
+function renderHelpdeskTickets() {
+  const body = $("ticketsTable"); body.replaceChildren();
+  const query = $("ticketSearch").value.trim().toLowerCase();
+  const status = $("ticketStatusFilter").value;
+  const filtered = helpdeskTickets.filter(ticket => {
+    const ticketStatus = String(ticketField(ticket,"status")).toLowerCase();
+    const searchable = [
+      ticketField(ticket,"ticket_number","ticketNumber"),
+      ticketField(ticket,"name"),
+      ticketField(ticket,"email"),
+      ticketField(ticket,"subject")
+    ].join(" ").toLowerCase();
+    return (!status || ticketStatus === status) && (!query || searchable.includes(query));
+  });
+  if (!filtered.length) {
+    const row = document.createElement("tr"), cell = document.createElement("td");
+    cell.colSpan = 8; cell.className = "empty";
+    cell.textContent = helpdeskTickets.length ? "No tickets match your search." : "No support tickets have been submitted.";
+    row.appendChild(cell); body.appendChild(row); return;
+  }
+  filtered.forEach(ticket => {
+    const row = document.createElement("tr");
+    const values = [
+      ticketField(ticket,"ticket_number","ticketNumber"),
+      ticketField(ticket,"name"),
+      ticketField(ticket,"email"),
+      ticketField(ticket,"subject"),
+      ticketField(ticket,"priority")
+    ];
+    values.forEach((value,index) => {
+      const cell = document.createElement("td"); cell.textContent = String(value);
+      if (index === 4) cell.className = "ticket-priority";
+      row.appendChild(cell);
+    });
+    const statusCell = document.createElement("td");
+    const badge = statusBadge(ticketField(ticket,"status"));
+    statusCell.appendChild(badge); row.appendChild(statusCell);
+    const dateCell = document.createElement("td");
+    dateCell.textContent = ticketDate(ticketField(ticket,"created_at","createdAt"));
+    row.appendChild(dateCell);
+    const actionCell = document.createElement("td"), view = document.createElement("button");
+    view.type = "button"; view.className = "secondary"; view.textContent = "View / Reply";
+    const number = ticketField(ticket,"ticket_number","ticketNumber");
+    view.addEventListener("click", () => openHelpdeskTicket(number));
+    actionCell.appendChild(view); row.appendChild(actionCell);
+    body.appendChild(row);
+  });
+}
+async function loadHelpdeskTickets() {
+  if (ticketsLoading) return;
+  ticketsLoading = true;
+  $("ticketsTable").innerHTML = '<tr><td colspan="8" class="empty">Loading support tickets…</td></tr>';
+  try {
+    const data = await api("/api/admin/helpdesk/tickets");
+    helpdeskTickets = Array.isArray(data.tickets) ? data.tickets :
+      (Array.isArray(data) ? data : []);
+    renderHelpdeskStats(helpdeskTickets);
+    renderHelpdeskTickets();
+    clearTicketNotice();
+  } catch (error) {
+    $("ticketsTable").innerHTML = '<tr><td colspan="8" class="empty">Unable to load support tickets.</td></tr>';
+    ticketNotice("Could not load support tickets: " + error.message);
+  } finally {
+    ticketsLoading = false;
+  }
+}
+function addTicketDetail(container, label, value, full = false) {
+  const box = document.createElement("div");
+  box.className = "ticket-detail" + (full ? " full" : "");
+  const heading = document.createElement("label"); heading.textContent = label;
+  const paragraph = document.createElement("p"); paragraph.textContent = String(value ?? "—");
+  box.append(heading,paragraph); container.appendChild(box);
+}
+async function openHelpdeskTicket(ticketNumber) {
+  try {
+    let ticket = helpdeskTickets.find(item =>
+      String(ticketField(item,"ticket_number","ticketNumber")) === String(ticketNumber));
+    // If the list endpoint returns summary rows, use the matching record; detail route is optional.
+    if (!ticket) throw new Error("Ticket was not found in the loaded list. Refresh and try again.");
+    currentTicketNumber = String(ticketNumber);
+    $("ticketDetails").replaceChildren();
+    addTicketDetail($("ticketDetails"),"Ticket reference",ticketField(ticket,"ticket_number","ticketNumber"));
+    addTicketDetail($("ticketDetails"),"Client name",ticketField(ticket,"name"));
+    addTicketDetail($("ticketDetails"),"Email",ticketField(ticket,"email"));
+    addTicketDetail($("ticketDetails"),"Phone",ticketField(ticket,"phone"));
+    addTicketDetail($("ticketDetails"),"Category",ticketField(ticket,"category"));
+    addTicketDetail($("ticketDetails"),"Priority",ticketField(ticket,"priority"));
+    addTicketDetail($("ticketDetails"),"Subject",ticketField(ticket,"subject"));
+    addTicketDetail($("ticketDetails"),"Status",labelize(String(ticketField(ticket,"status"))));
+    addTicketDetail($("ticketDetails"),"Submitted",ticketDate(ticketField(ticket,"created_at","createdAt")));
+    addTicketDetail($("ticketDetails"),"Last updated",ticketDate(ticketField(ticket,"updated_at","updatedAt")));
+    addTicketDetail($("ticketDetails"),"Request description",ticketField(ticket,"description"),true);
+    $("ticketNewStatus").value = String(ticketField(ticket,"status") || "pending").toLowerCase();
+    $("ticketAdminReply").value = String(ticketField(ticket,"admin_reply","adminReply","response") === "—" ? "" : ticketField(ticket,"admin_reply","adminReply","response"));
+    $("ticketDetailMessage").textContent = "";
+    $("ticketModal").classList.remove("hidden");
+    $("closeTicketModalButton").focus();
+  } catch (error) {
+    ticketNotice("Unable to open ticket: " + error.message);
+  }
+}
+function closeTicketModal() {
+  $("ticketModal").classList.add("hidden");
+  currentTicketNumber = null;
+}
+async function saveHelpdeskTicket() {
+  if (!currentTicketNumber) return;
+  const button = $("saveTicketButton");
+  button.disabled = true; button.textContent = "Saving…";
+  try {
+    const data = await api("/api/admin/helpdesk/tickets/" + encodeURIComponent(currentTicketNumber), {
+      method: "PATCH",
+      body: JSON.stringify({
+        status: $("ticketNewStatus").value,
+        adminReply: $("ticketAdminReply").value.trim()
+      })
+    });
+    $("ticketDetailMessage").textContent = data.message || "Ticket updated successfully.";
+    const index = helpdeskTickets.findIndex(item =>
+      String(ticketField(item,"ticket_number","ticketNumber")) === currentTicketNumber);
+    if (index >= 0) {
+      helpdeskTickets[index] = {
+        ...helpdeskTickets[index],
+        status: $("ticketNewStatus").value,
+        admin_reply: $("ticketAdminReply").value.trim(),
+        adminReply: $("ticketAdminReply").value.trim(),
+        updated_at: new Date().toISOString()
+      };
+    }
+    renderHelpdeskStats(helpdeskTickets);
+    renderHelpdeskTickets();
+  } catch (error) {
+    $("ticketDetailMessage").textContent = error.message;
+  } finally {
+    button.disabled = false; button.textContent = "Save Ticket Update";
+  }
+}
+async function refreshHelpdesk() {
+  clearTicketNotice();
+  await loadHelpdeskTickets();
+}
 
 async function logout() {
-
-    $("logoutButton").disabled = true;
-
-    $("logoutButton").textContent = "Logging out…";
-
-    try {
-
-        await api("/api/admin/logout", {
-            method: "POST",
-            body: JSON.stringify({})
-        });
-
-    } catch (error) {
-
-        console.warn("Logout:", error.message);
-
-    } finally {
-
-        window.location.replace("/admin");
-
-    }
-
+  $("logoutButton").disabled = true; $("logoutButton").textContent = "Logging out…";
+  try {await api("/api/admin/logout",{method:"POST",body:JSON.stringify({})});}
+  catch(error) {console.warn("Logout:",error.message);}
+  finally {window.location.replace("/admin");}
 }
-
-
-// ======================================
-// CHECK ADMIN SESSION
-// ======================================
-
 async function checkSession() {
-
-    try {
-
-        const data = await api("/api/admin/me");
-
-        if (!data.success || !data.admin) {
-
-            window.location.replace("/admin");
-
-            return;
-        }
-
-        currentAdmin = data.admin;
-
-        const name =
-            currentAdmin.name ||
-            currentAdmin.email ||
-            "Administrator";
-
-        $("adminIdentity").textContent = name;
-
-        $("welcomeText").textContent =
-            "Welcome, " + name +
-            ". Manage collaboration applications below.";
-
-
-        // Delete button is available only to superadmin.
-
-        $("deleteButton").classList.toggle(
-            "hidden",
-            String(currentAdmin.role || "").toLowerCase() !== "superadmin"
-        );
-
-        await refreshDashboard();
-
-    } catch (error) {
-
-        console.error("Session check:", error);
-
-        window.location.replace("/admin");
-
-    }
-
+  try {
+    const data = await api("/api/admin/me");
+    if (!data.success || !data.admin) {window.location.replace("/admin");return;}
+    currentAdmin = data.admin;
+    const name = currentAdmin.name || currentAdmin.email || "Administrator";
+    $("adminIdentity").textContent = name;
+    $("welcomeText").textContent = "Welcome, " + name + ". Manage collaboration applications below.";
+    $("deleteButton").classList.toggle("hidden",String(currentAdmin.role || "").toLowerCase() !== "superadmin");
+    await refreshDashboard();
+     await loadHelpdeskTickets();
+  } catch(error) {console.error("Session check:",error);window.location.replace("/admin");}
 }
-
-
-// ======================================
-// EVENT LISTENERS
-// ======================================
-
-$("logoutButton").addEventListener("click", logout);
-
-$("refreshButton").addEventListener("click", refreshDashboard);
-
-$("previousPage").addEventListener(
-    "click",
-    () => changePage(-1)
-);
-
-$("nextPage").addEventListener(
-    "click",
-    () => changePage(1)
-);
-
-$("searchButton").addEventListener("click", () => {
-
-    currentPage = 1;
-
-    loadApplications();
-
-});
-
-$("search").addEventListener("keydown", event => {
-
-    if (event.key === "Enter") {
-
-        currentPage = 1;
-
-        loadApplications();
-
-    }
-
-});
-
-$("statusFilter").addEventListener("change", () => {
-
-    currentPage = 1;
-
-    loadApplications();
-
-});
-
-$("closeModalButton").addEventListener(
-    "click",
-    closeDetails
-);
-
-$("approveButton").addEventListener(
-    "click",
-    approveApplication
-);
-
-$("rejectButton").addEventListener(
-    "click",
-    rejectApplication
-);
-
-$("updateStatusButton").addEventListener(
-    "click",
-    updateStatus
-);
-
-$("deleteButton").addEventListener(
-    "click",
-    deleteApplication
-);
-
-$("detailsModal").addEventListener("click", event => {
-
-    if (event.target === $("detailsModal")) {
-        closeDetails();
-    }
-
-});
-
-document.addEventListener("keydown", event => {
-
-    if (
-        event.key === "Escape" &&
-        !$("detailsModal").classList.contains("hidden")
-    ) {
-        closeDetails();
-    }
-
-});
-
-
-// ======================================
-// START DASHBOARD
-// ======================================
-
+$("refreshTicketsButton").addEventListener("click",refreshHelpdesk);
+$("searchTicketsButton").addEventListener("click",renderHelpdeskTickets);
+$("ticketSearch").addEventListener("keydown",event=>{if(event.key==="Enter")renderHelpdeskTickets();});
+$("ticketStatusFilter").addEventListener("change",renderHelpdeskTickets);
+$("closeTicketModalButton").addEventListener("click",closeTicketModal);
+$("saveTicketButton").addEventListener("click",saveHelpdeskTicket);
+$("ticketModal").addEventListener("click",event=>{if(event.target===$("ticketModal"))closeTicketModal();});
+$("logoutButton").addEventListener("click",logout);
+$("refreshButton").addEventListener("click",refreshDashboard);
+$("previousPage").addEventListener("click",()=>changePage(-1));
+$("nextPage").addEventListener("click",()=>changePage(1));
+$("searchButton").addEventListener("click",()=>{currentPage=1;loadApplications();});
+$("search").addEventListener("keydown",event=>{if(event.key==="Enter"){currentPage=1;loadApplications();}});
+$("statusFilter").addEventListener("change",()=>{currentPage=1;loadApplications();});
+$("closeModalButton").addEventListener("click",closeDetails);
+$("updateStatusButton").addEventListener("click",updateStatus);
+$("deleteButton").addEventListener("click",deleteApplication);
+$("detailsModal").addEventListener("click",event=>{if(event.target===$("detailsModal"))closeDetails();});
+document.addEventListener("keydown",event=>{if(event.key==="Escape"&&!$("detailsModal").classList.contains("hidden"))closeDetails(); else if(event.key==="Escape"&&!$("ticketModal").classList.contains("hidden"))closeTicketModal();});
 checkSession();
-
 </script>
-
 </body>
 </html>
 

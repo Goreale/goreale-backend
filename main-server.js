@@ -581,6 +581,58 @@ updated_at TIMESTAMPTZ DEFAULT NOW()
     console.log("Collaboration applications table ready.");
 }
 
+// ==========================================
+// HELPDESK DATABASE TABLE
+// ==========================================
+
+async function createHelpdeskTable() {
+    await pool.query(`
+        CREATE TABLE IF NOT EXISTS helpdesk_tickets (
+            id BIGSERIAL PRIMARY KEY,
+            ticket_number VARCHAR(60) UNIQUE NOT NULL,
+            name VARCHAR(255) NOT NULL,
+            email VARCHAR(255) NOT NULL,
+            phone VARCHAR(60),
+            category VARCHAR(120),
+            subject VARCHAR(255) NOT NULL,
+            priority VARCHAR(30) DEFAULT 'normal',
+            description TEXT NOT NULL,
+            status VARCHAR(40) NOT NULL DEFAULT 'pending',
+            admin_reply TEXT,
+            responded_at TIMESTAMPTZ,
+            created_at TIMESTAMPTZ DEFAULT NOW(),
+            updated_at TIMESTAMPTZ DEFAULT NOW()
+        )
+    `);
+
+    // Safely upgrade an existing Helpdesk table.
+    await pool.query(`
+        ALTER TABLE helpdesk_tickets
+        ADD COLUMN IF NOT EXISTS admin_reply TEXT
+    `);
+
+    await pool.query(`
+        ALTER TABLE helpdesk_tickets
+        ADD COLUMN IF NOT EXISTS responded_at TIMESTAMPTZ
+    `);
+
+    await pool.query(`
+        ALTER TABLE helpdesk_tickets
+        ADD COLUMN IF NOT EXISTS updated_at TIMESTAMPTZ DEFAULT NOW()
+    `);
+
+    await pool.query(`
+        CREATE INDEX IF NOT EXISTS idx_helpdesk_ticket_created
+        ON helpdesk_tickets(created_at DESC)
+    `);
+
+    await pool.query(`
+        CREATE INDEX IF NOT EXISTS idx_helpdesk_ticket_status
+        ON helpdesk_tickets(status)
+    `);
+
+    console.log("Helpdesk tickets table ready.");
+}
 
 // ======================================
 // 3. GOREALE SERIAL IDENTIFIER SYSTEM
@@ -640,8 +692,12 @@ async function initializeDatabase() {
 
     await createIdentifierSchema();
 
+    await createHelpdeskTable();
+
     console.log("All GOREALE database systems initialized successfully.");
 }
+
+
 // ======================================
 // GOREALE GMAIL CONFIGURATION
 // ======================================
@@ -1570,6 +1626,361 @@ app.delete(
         }
     }
 );
+// ==========================================
+// GET ALL HELPDESK TICKETS
+// ADMIN ONLY
+// ==========================================
+
+app.get(
+    "/api/admin/helpdesk/tickets",
+    requireAdmin,
+    async (req, res) => {
+
+        try {
+            const result = await pool.query(`
+                SELECT
+                    id,
+                    ticket_number,
+                    name,
+                    email,
+                    phone,
+                    category,
+                    subject,
+                    priority,
+                    description,
+                    status,
+                    admin_reply,
+                    responded_at,
+                    created_at,
+                    updated_at
+                FROM helpdesk_tickets
+                ORDER BY created_at DESC
+                LIMIT 5000
+            `);
+
+            return res.json({
+                success: true,
+                tickets: result.rows
+            });
+
+        } catch (error) {
+            console.error("Admin Helpdesk GET error:", error);
+
+            return res.status(500).json({
+                success: false,
+                message: "Unable to load Helpdesk tickets."
+            });
+        }
+    }
+);
+
+// ==========================================
+// UPDATE HELPDESK TICKET
+// ADMIN ONLY
+// ==========================================
+
+app.patch(
+    "/api/admin/helpdesk/tickets/:ticketNumber",
+    requireAdmin,
+    async (req, res) => {
+
+        try {
+            const ticketNumber = String(
+                req.params.ticketNumber || ""
+            ).trim();
+
+            const status = String(
+                req.body.status || ""
+            ).trim().toLowerCase();
+
+            const allowedStatuses = [
+                "pending",
+                "under_review",
+                "in_progress",
+                "resolved",
+                "rejected"
+            ];
+
+            if (!ticketNumber) {
+                return res.status(400).json({
+                    success: false,
+                    message: "Ticket reference is required."
+                });
+            }
+
+            if (!allowedStatuses.includes(status)) {
+                return res.status(400).json({
+                    success: false,
+                    message: "Invalid ticket status."
+                });
+            }
+
+            const hasReply = Object.prototype.hasOwnProperty.call(
+                req.body,
+                "adminReply"
+            );
+
+            if (
+                hasReply &&
+                typeof req.body.adminReply !== "string"
+            ) {
+                return res.status(400).json({
+                    success: false,
+                    message: "Invalid administrator response."
+                });
+            }
+
+            const adminReply = hasReply
+                ? req.body.adminReply.trim()
+                : "";
+
+            if (adminReply.length > 10000) {
+                return res.status(400).json({
+                    success: false,
+                    message: "The response must not exceed 10,000 characters."
+                });
+            }
+
+            const result = await pool.query(`
+                UPDATE helpdesk_tickets
+                SET
+                    status = $2,
+
+                    admin_reply = CASE
+                        WHEN $3::BOOLEAN
+                        THEN NULLIF($4, '')
+                        ELSE admin_reply
+                    END,
+
+                    responded_at = CASE
+                        WHEN $3::BOOLEAN
+                             AND NULLIF($4, '') IS NOT NULL
+                        THEN NOW()
+
+                        WHEN $3::BOOLEAN
+                        THEN NULL
+
+                        ELSE responded_at
+                    END,
+
+                    updated_at = NOW()
+
+                WHERE ticket_number = $1
+
+                RETURNING
+                    id,
+                    ticket_number,
+                    name,
+                    email,
+                    phone,
+                    category,
+                    subject,
+                    priority,
+                    description,
+                    status,
+                    admin_reply,
+                    responded_at,
+                    created_at,
+                    updated_at
+            `, [
+                ticketNumber,
+                status,
+                hasReply,
+                adminReply
+            ]);
+
+            if (result.rowCount === 0) {
+                return res.status(404).json({
+                    success: false,
+                    message: "Helpdesk ticket not found."
+                });
+            }
+
+            return res.json({
+                success: true,
+                message: "Helpdesk ticket updated successfully.",
+                ticket: result.rows[0]
+            });
+
+        } catch (error) {
+            console.error("Helpdesk ticket update error:", error);
+
+            return res.status(500).json({
+                success: false,
+                message: "Unable to update Helpdesk ticket."
+            });
+        }
+    }
+);
+
+// ======================================
+// SUBMIT SUPPORT TICKET
+// ======================================
+
+app.post("/api/helpdesk/tickets", async (req, res) => {
+    try {
+        const {
+            name,
+            email,
+            phone,
+            category,
+            subject,
+            priority,
+            description
+        } = req.body;
+
+        // Validate required fields
+        if (
+            !name?.trim() ||
+            !email?.trim() ||
+            !category ||
+            !subject?.trim() ||
+            !description?.trim()
+        ) {
+            return res.status(400).json({
+                success: false,
+                message: "Please complete all required fields."
+            });
+        }
+
+        // Validate priority
+        const validPriorities = ["Normal", "High", "Urgent"];
+
+        if (!validPriorities.includes(priority)) {
+            return res.status(400).json({
+                success: false,
+                message: "Invalid priority level."
+            });
+        }
+
+        // Generate unique ticket number
+        const ticketNumber =
+            `GAI-${new Date().getFullYear()}-${crypto.randomBytes(5).toString("hex").toUpperCase()}`;
+
+        const result = await pool.query(
+            `INSERT INTO helpdesk_tickets
+            (
+                ticket_number,
+                name,
+                email,
+                phone,
+                category,
+                subject,
+                priority,
+                description
+            )
+            VALUES ($1,$2,$3,$4,$5,$6,$7,$8)
+            RETURNING
+                ticket_number,
+                status,
+                created_at,
+                updated_at`,
+            [
+                ticketNumber,
+                name.trim(),
+                email.trim().toLowerCase(),
+                phone ? phone.trim() : null,
+                category,
+                subject.trim(),
+                priority,
+                description.trim()
+            ]
+        );
+
+        const ticket = result.rows[0];
+
+        return res.status(201).json({
+            success: true,
+            message: "Support request submitted successfully.",
+            ticketNumber: ticket.ticket_number,
+            status: ticket.status,
+            createdAt: ticket.created_at,
+            updatedAt: ticket.updated_at
+        });
+
+    } catch (error) {
+        console.error("Helpdesk submission error:", error);
+
+        return res.status(500).json({
+            success: false,
+            message: "Unable to submit your request. Please try again."
+        });
+    }
+});
+
+
+// ======================================
+// TRACK SUPPORT TICKET
+// ======================================
+
+app.post("/api/helpdesk/tickets/track", async (req, res) => {
+    try {
+        const { ticketNumber, email } = req.body;
+
+        if (!ticketNumber?.trim() || !email?.trim()) {
+            return res.status(400).json({
+                success: false,
+                message: "Ticket number and email are required."
+            });
+        }
+
+        const result = await pool.query(
+            `SELECT
+                ticket_number,
+                subject,
+                category,
+                priority,
+                status,
+                admin_reply,
+                responded_at,
+                created_at,
+                updated_at
+             FROM helpdesk_tickets
+             WHERE ticket_number = $1
+             AND email = $2`,
+            [
+                ticketNumber.trim().toUpperCase(),
+                email.trim().toLowerCase()
+            ]
+        );
+
+        if (result.rows.length === 0) {
+            return res.status(404).json({
+                success: false,
+                message: "No matching support ticket was found. Check your ticket number and email."
+            });
+        }
+
+        const ticket = result.rows[0];
+
+        return res.json({
+            success: true,
+            ticket: {
+                ticketNumber: ticket.ticket_number,
+                subject: ticket.subject,
+                category: ticket.category,
+                priority: ticket.priority,
+                status: ticket.status,
+
+                // Administrator response
+                adminReply: ticket.admin_reply,
+                respondedAt: ticket.responded_at,
+
+                // Ticket dates
+                createdAt: ticket.created_at,
+                updatedAt: ticket.updated_at
+            }
+        });
+
+    } catch (error) {
+        console.error("Helpdesk tracking error:", error);
+
+        return res.status(500).json({
+            success: false,
+            message: "Unable to track your request at this time."
+        });
+    }
+});
 
 // ======================================
 // PUBLIC APPROVED PARTNERS API
@@ -1745,6 +2156,7 @@ app.get("/", (req, res) => {
         service: "GOREALE API"
     });
 });
+
 // ======================================
 // START SERVER
 // ======================================
@@ -1756,14 +2168,8 @@ async function startServer() {
         // Verify PostgreSQL connection.
         await pool.query("SELECT NOW()");
 
-        // Initialize administrator accounts.
-        await createAdminTables();
-
-        // Create collaboration applications table.
-        await createCollaborationTable();
-
-        // Initialize GOREALE application serial numbers.
-        await createIdentifierSchema();
+        // Initialize all GOREALE database systems.
+        await initializeDatabase();
 
         // Initialize the public AI chatbot knowledge index.
         await initializeChatbotDatabase(pool);
@@ -1775,7 +2181,10 @@ async function startServer() {
             console.log("GOREALE SERVER STARTED");
             console.log("Port:", PORT);
             console.log("Database: PostgreSQL");
+
+            // Start the chatbot knowledge crawler.
             startChatbotCrawler(pool);
+
             console.log(`Admin: http://localhost:${PORT}/admin.html`);
             console.log("----------------------------------");
 
