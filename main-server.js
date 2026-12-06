@@ -11,6 +11,7 @@ const rateLimit = require("express-rate-limit");
 const path = require("path");
 const nodemailer = require("nodemailer");
 const { initializeChatbotDatabase, installChatbot, startChatbotCrawler } = require("./ai-chatbot");
+const crypto = require("node:crypto");
 const app = express();
 const PgSession = connectPgSimple(session);
 // ======================================
