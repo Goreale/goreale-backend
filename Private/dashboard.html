@@ -50,6 +50,634 @@ main{width:min(1400px,100%);margin:auto;padding:32px 5% 45px}.welcome{display:fl
 @media(max-width:850px){.stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:600px){header{padding:10px 4%;min-height:68px}header img{width:125px}header span{display:none}main{padding:23px 4% 35px}.welcome{align-items:flex-start;flex-direction:column}.stats{gap:9px}.stat{padding:14px 11px}.stat strong{font-size:23px}.panel-head{padding:15px;align-items:flex-start}.filters{width:100%}.filters input,.filters select,.filters button{width:100%;min-width:0}.details{grid-template-columns:1fr}.detail.full{grid-column:auto}.modal-content{padding:18px 14px}.modal-actions{flex-direction:column}.modal-actions>*{width:100%}.pagination div{width:100%}.pagination div button{flex:1}}
 @media(max-width:360px){.stats{grid-template-columns:1fr}.logout{padding:8px 10px;font-size:10px}}
+/* ==========================================
+   GOREALE STAFF MANAGEMENT CSS
+========================================== */
+
+.staff-management {
+    width: 100%;
+    padding: 20px 0;
+    color: #333;
+    font-family: Montserrat, Arial, sans-serif;
+}
+
+.staff-header {
+    margin-bottom: 22px;
+}
+
+.staff-header h2 {
+    color: #355E3B;
+    margin: 0 0 8px;
+}
+
+.staff-header p,
+.staff-directory-header p {
+    color: #777;
+    font-size: 13px;
+}
+
+.staff-card {
+    background: #fff;
+    border: 1px solid #e5e5e5;
+    border-radius: 12px;
+    padding: 22px;
+    margin-bottom: 25px;
+    box-shadow: 0 3px 12px rgba(0,0,0,0.04);
+}
+
+.staff-card h3 {
+    color: #355E3B;
+    margin-top: 0;
+    margin-bottom: 20px;
+}
+
+.staff-form-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 18px;
+}
+
+.staff-field {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.staff-field label {
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.staff-field input,
+.staff-field select {
+    width: 100%;
+    box-sizing: border-box;
+    padding: 12px;
+    border: 1px solid #ccc;
+    border-radius: 7px;
+    font-size: 14px;
+    background: #fff;
+}
+
+.staff-field input:focus,
+.staff-field select:focus {
+    outline: none;
+    border-color: #355E3B;
+    box-shadow: 0 0 0 2px rgba(53,94,59,0.1);
+}
+
+#registerStaffBtn,
+#refreshStaffBtn {
+    background: #355E3B;
+    color: #fff;
+    border: none;
+    padding: 12px 20px;
+    border-radius: 7px;
+    cursor: pointer;
+    margin-top: 20px;
+    font-weight: 600;
+}
+
+#registerStaffBtn:hover,
+#refreshStaffBtn:hover {
+    background: #24452b;
+}
+
+#registerStaffBtn:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+}
+
+.staff-directory-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+}
+
+.staff-statistics {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 15px;
+    margin: 20px 0;
+}
+
+.staff-statistics div {
+    background: #f5f5dc;
+    padding: 18px;
+    border-radius: 8px;
+}
+
+.staff-statistics span {
+    display: block;
+    font-size: 12px;
+    color: #666;
+}
+
+.staff-statistics strong {
+    display: block;
+    color: #355E3B;
+    font-size: 24px;
+    margin-top: 7px;
+}
+
+.staff-table-container {
+    width: 100%;
+    overflow-x: auto;
+}
+
+.staff-table {
+    width: 100%;
+    min-width: 950px;
+    border-collapse: collapse;
+}
+
+.staff-table th,
+.staff-table td {
+    padding: 13px 12px;
+    border-bottom: 1px solid #eee;
+    text-align: left;
+    font-size: 12px;
+}
+
+.staff-table th {
+    background: #355E3B;
+    color: #fff;
+    white-space: nowrap;
+}
+
+.staff-table tbody tr:hover {
+    background: #fafaf5;
+}
+
+.staff-status {
+    padding: 5px 9px;
+    border-radius: 20px;
+    font-size: 11px;
+    font-weight: 600;
+}
+
+.staff-status.active {
+    background: #e1f3e5;
+    color: #24733b;
+}
+
+.staff-status.inactive {
+    background: #fce5e5;
+    color: #a32929;
+}
+
+.staff-action {
+    border: none;
+    padding: 7px 10px;
+    border-radius: 5px;
+    cursor: pointer;
+    margin: 2px;
+    font-size: 11px;
+    font-weight: 600;
+}
+
+.staff-deregister {
+    background: #fff0d6;
+    color: #8a5a00;
+}
+
+.staff-delete {
+    background: #fbe1e1;
+    color: #a32121;
+}
+
+.staff-action:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+#staffRegistrationMessage,
+#staffDirectoryMessage {
+    font-size: 13px;
+    margin-top: 12px;
+}
+
+.staff-success {
+    color: #218838;
+}
+
+.staff-error {
+    color: #c62828;
+}
+
+@media (max-width: 650px) {
+
+    .staff-form-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .staff-card {
+        padding: 15px;
+    }
+
+    .staff-statistics {
+        grid-template-columns: 1fr;
+    }
+
+    .staff-directory-header {
+        align-items: flex-start;
+    }
+}
+/* ==========================================
+   STAFF CREDENTIALS DISPLAY
+========================================== */
+
+.staff-credential-item {
+    margin: 18px 0;
+}
+
+.staff-credential-item label {
+    display: block;
+    font-size: 13px;
+    font-weight: 600;
+    margin-bottom: 8px;
+}
+
+.staff-credential-value {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    background: #f5f5dc;
+    border: 1px solid #ddd;
+    border-radius: 7px;
+    padding: 12px;
+}
+
+.staff-credential-value strong {
+    color: #355E3B;
+    font-size: 18px;
+    letter-spacing: 1px;
+    overflow-wrap: anywhere;
+}
+
+.staff-credential-value button,
+#closeStaffCredentialsBtn {
+    background: #355E3B;
+    color: #fff;
+    border: none;
+    border-radius: 5px;
+    padding: 9px 12px;
+    cursor: pointer;
+    font-size: 12px;
+}
+
+.staff-credential-warning {
+    color: #9a5b00;
+    background: #fff4dc;
+    border-left: 4px solid #d99a27;
+    padding: 12px;
+    font-size: 12px;
+    line-height: 1.6;
+}
+
+#staffCredentialsPanel[hidden] {
+    display: none;
+}
+
+/* ==========================================
+   COMPACT PAGE-WIDE REM SIZING
+   Keeps the existing layout and functionality,
+   while reducing typography, spacing and shapes.
+========================================== */
+html {
+    font-size: 12px;
+}
+body {
+    font-size: 0.78rem;
+    line-height: 1.4;
+}
+button, input, select, textarea {
+    font-size: 0.76rem;
+    line-height: 1.35;
+}
+header {
+    min-height: 3.8rem;
+    padding: 0.45rem 4%;
+    gap: 0.6rem;
+}
+header img {
+    width: 7.5rem;
+    max-height: 2.8rem;
+}
+header span {
+    font-size: 0.68rem;
+}
+.logout, .secondary, .refresh, .primary, .danger {
+    padding: 0.38rem 0.65rem;
+    border-radius: 0.22rem;
+}
+main {
+    padding: 1.25rem 4% 1.8rem;
+}
+.welcome {
+    gap: 0.7rem;
+    margin-bottom: 0.9rem;
+}
+.welcome h1 {
+    font-size: 1.15rem;
+    line-height: 1.25;
+}
+.welcome p {
+    margin-top: 0.18rem;
+    font-size: 0.72rem;
+}
+.stats {
+    gap: 0.55rem;
+    margin-bottom: 1rem;
+}
+.stat {
+    padding: 0.7rem;
+    border-radius: 0.35rem;
+}
+.stat span {
+    font-size: 0.62rem;
+}
+.stat strong {
+    margin-top: 0.25rem;
+    font-size: 1.35rem;
+}
+.panel, .staff-card {
+    border-radius: 0.4rem;
+}
+.panel-head {
+    padding: 0.75rem;
+    gap: 0.6rem;
+}
+.panel h2, .staff-header h2 {
+    font-size: 0.95rem;
+}
+.panel-head p, .staff-header p, .staff-directory-header p {
+    font-size: 0.68rem;
+}
+.filters {
+    gap: 0.35rem;
+}
+.filters input, .filters select, .modal-actions select {
+    min-height: 1.9rem;
+    padding: 0.35rem 0.5rem;
+    border-radius: 0.22rem;
+}
+.filters input {
+    min-width: 12rem;
+}
+table {
+    min-width: 56rem;
+}
+th, td {
+    padding: 0.42rem 0.5rem;
+}
+th {
+    font-size: 0.62rem;
+}
+td {
+    font-size: 0.68rem;
+}
+.status {
+    padding: 0.18rem 0.4rem;
+    border-radius: 1rem;
+    font-size: 0.62rem;
+}
+.empty {
+    padding: 1rem !important;
+}
+.pagination {
+    padding: 0.6rem 0.75rem;
+    gap: 0.4rem;
+    font-size: 0.68rem;
+}
+.pagination div {
+    gap: 0.35rem;
+}
+.notice {
+    margin: 0 0.75rem 0.6rem;
+    padding: 0.4rem 0.55rem;
+    border-radius: 0.22rem;
+    font-size: 0.68rem;
+}
+.modal {
+    padding: 0.6rem;
+}
+.modal-content {
+    width: min(52rem, 100%);
+    padding: 1rem;
+    border-radius: 0.45rem;
+}
+.modal-head {
+    gap: 0.5rem;
+    margin-bottom: 0.8rem;
+}
+.modal-head h2 {
+    font-size: 1rem;
+}
+.close {
+    width: 1.8rem;
+    height: 1.8rem;
+    font-size: 1.2rem;
+    border-radius: 0.2rem;
+}
+.details, .ticket-detail-grid {
+    gap: 0.45rem;
+}
+.detail, .ticket-detail {
+    padding: 0.55rem;
+    border-radius: 0.25rem;
+}
+.detail label, .ticket-detail label {
+    margin-bottom: 0.2rem;
+    font-size: 0.6rem;
+}
+.detail p, .ticket-detail p {
+    font-size: 0.72rem;
+    line-height: 1.45;
+}
+.modal-actions {
+    gap: 0.4rem;
+    margin-top: 0.8rem;
+}
+.message {
+    margin-top: 0.45rem;
+    font-size: 0.68rem;
+}
+footer {
+    padding: 0.75rem 4%;
+    font-size: 0.62rem;
+}
+
+/* Helpdesk */
+.helpdesk-section {
+    margin-top: 1.2rem;
+}
+.helpdesk-stats {
+    gap: 0.45rem;
+    margin-bottom: 0.7rem;
+}
+.helpdesk-stat {
+    padding: 0.6rem;
+    border-radius: 0.35rem;
+}
+.helpdesk-stat span {
+    font-size: 0.58rem;
+}
+.helpdesk-stat strong {
+    margin-top: 0.2rem;
+    font-size: 1.15rem;
+}
+.ticket-actions {
+    gap: 0.3rem;
+}
+.ticket-editor {
+    margin-top: 0.8rem;
+    padding-top: 0.7rem;
+}
+.ticket-editor label {
+    margin: 0.45rem 0 0.2rem;
+    font-size: 0.65rem;
+}
+.ticket-editor select, .ticket-editor textarea {
+    padding: 0.45rem;
+    border-radius: 0.22rem;
+}
+.ticket-editor textarea {
+    min-height: 5rem;
+}
+.ticket-detail-grid {
+    gap: 0.4rem;
+}
+
+/* Staff management */
+.staff-management {
+    padding: 0.9rem 0;
+    font-size: 0.75rem;
+}
+.staff-header {
+    margin-bottom: 0.8rem;
+}
+.staff-header h2 {
+    margin-bottom: 0.25rem;
+}
+.staff-card {
+    padding: 0.85rem;
+    margin-bottom: 0.9rem;
+    border-radius: 0.4rem;
+}
+.staff-card h3 {
+    margin-bottom: 0.7rem;
+    font-size: 0.88rem;
+}
+.staff-form-grid {
+    gap: 0.65rem;
+}
+.staff-field {
+    gap: 0.25rem;
+}
+.staff-field label {
+    font-size: 0.68rem;
+}
+.staff-field input, .staff-field select {
+    padding: 0.42rem 0.5rem;
+    border-radius: 0.22rem;
+    font-size: 0.72rem;
+}
+#registerStaffBtn, #refreshStaffBtn {
+    padding: 0.42rem 0.7rem;
+    border-radius: 0.22rem;
+    margin-top: 0.65rem;
+    font-size: 0.68rem;
+}
+.staff-statistics {
+    gap: 0.5rem;
+    margin: 0.8rem 0;
+}
+.staff-statistics div {
+    padding: 0.65rem;
+    border-radius: 0.35rem;
+}
+.staff-statistics span {
+    font-size: 0.62rem;
+}
+.staff-statistics strong {
+    margin-top: 0.2rem;
+    font-size: 1.2rem;
+}
+.staff-table {
+    min-width: 56rem;
+}
+.staff-table th, .staff-table td {
+    padding: 0.4rem 0.45rem;
+    font-size: 0.66rem;
+}
+.staff-status {
+    padding: 0.16rem 0.35rem;
+    border-radius: 1rem;
+    font-size: 0.6rem;
+}
+.staff-action {
+    padding: 0.28rem 0.4rem;
+    margin: 0.08rem;
+    border-radius: 0.2rem;
+    font-size: 0.62rem;
+}
+#staffRegistrationMessage, #staffDirectoryMessage {
+    margin-top: 0.5rem;
+    font-size: 0.68rem;
+}
+.staff-credential-item {
+    margin: 0.7rem 0;
+}
+.staff-credential-item label {
+    margin-bottom: 0.3rem;
+    font-size: 0.68rem;
+}
+.staff-credential-value {
+    gap: 0.4rem;
+    padding: 0.5rem;
+    border-radius: 0.25rem;
+}
+.staff-credential-value strong {
+    font-size: 0.95rem;
+    letter-spacing: 0.04rem;
+}
+.staff-credential-value button, #closeStaffCredentialsBtn {
+    padding: 0.35rem 0.5rem;
+    border-radius: 0.2rem;
+    font-size: 0.65rem;
+}
+.staff-credential-warning {
+    padding: 0.5rem;
+    border-left-width: 0.2rem;
+    font-size: 0.65rem;
+    line-height: 1.4;
+}
+
+/* Compact controls and cards consistently across the page */
+input, select, textarea {
+    border-radius: 0.22rem;
+}
+button {
+    border-radius: 0.22rem;
+}
+@media (max-width: 600px) {
+    html { font-size: 11px; }
+    header { min-height: 3.5rem; }
+    header img { width: 7rem; }
+    main { padding: 1rem 3% 1.4rem; }
+    .panel-head { padding: 0.65rem; }
+    .stat { padding: 0.55rem 0.45rem; }
+    .stat strong { font-size: 1.15rem; }
+    .modal-content { padding: 0.8rem 0.65rem; }
+    .staff-card { padding: 0.65rem; }
+    .staff-statistics { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .staff-statistics div { padding: 0.45rem; }
+    .staff-statistics strong { font-size: 1rem; }
+}
+
 </style>
 </head>
 <body>
@@ -82,7 +710,193 @@ main{width:min(1400px,100%);margin:auto;padding:32px 5% 45px}.welcome{display:fl
     </table></div>
     <div class="pagination"><span id="pageInfo">Page 1</span><div><button class="secondary" id="previousPage" type="button">Previous</button><button class="secondary" id="nextPage" type="button">Next</button></div></div>
   </section>
+<!-- ==========================================
+     GOREALE STAFF MANAGEMENT
+========================================== -->
 
+<section id="staff-management" class="staff-management">
+
+    <div class="staff-header">
+        <div>
+            <h2>Staff Management</h2>
+            <p>Register and manage GOREALE Agricultural Innovators staff.</p>
+        </div>
+    </div>
+
+    <!-- REGISTER STAFF -->
+
+    <div class="staff-card">
+
+        <h3>Register New Staff</h3>
+
+        <form id="staffRegistrationForm">
+
+            <div class="staff-form-grid">
+
+                <div class="staff-field">
+                    <label for="staffFullName">Full Name</label>
+                    <input
+                        type="text"
+                        id="staffFullName"
+                        name="fullName"
+                        placeholder="Enter full name"
+                        required
+                        maxlength="150"
+                    >
+                </div>
+
+                <div class="staff-field">
+                    <label for="staffGender">Gender</label>
+                    <select id="staffGender" name="gender" required>
+                        <option value="">Select Gender</option>
+                        <option value="Male">Male</option>
+                        <option value="Female">Female</option>
+                        <option value="Other">Other</option>
+                    </select>
+                </div>
+
+                <div class="staff-field">
+                    <label for="staffDOB">Date of Birth</label>
+                    <input
+                        type="date"
+                        id="staffDOB"
+                        name="dob"
+                        required
+                    >
+                </div>
+
+                <div class="staff-field">
+                    <label for="staffRole">Staff Role</label>
+                    <select id="staffRole" name="role" required>
+                        <option value="">Select Role</option>
+                        <option value="Chairperson">Chairperson</option>
+                        <option value="Vice Chairperson">Vice Chairperson</option>
+                        <option value="Secretary">Secretary</option>
+                        <option value="Treasurer">Treasurer</option>
+                        <option value="Project Coordinator">Project Coordinator</option>
+                        <option value="Field Officer">Field Officer</option>
+                        <option value="Agricultural Officer">Agricultural Officer</option>
+                        <option value="Communications Officer">Communications Officer</option>
+                        <option value="Other">Other</option>
+                    </select>
+                </div>
+
+            </div>
+
+            <button type="submit" id="registerStaffBtn">
+                REGISTER STAFF
+            </button>
+
+            <p id="staffRegistrationMessage" aria-live="polite"></p>
+
+        </form>
+<!-- ==========================================
+     NEW STAFF LOGIN CREDENTIALS
+========================================== -->
+
+<div id="staffCredentialsPanel" class="staff-card" hidden>
+
+    <h3>Staff Login Credentials</h3>
+
+    <p>
+        Staff registration successful. Provide these credentials
+        securely to the staff member.
+    </p>
+
+    <div class="staff-credential-item">
+        <label>Staff ID</label>
+        <div class="staff-credential-value">
+            <strong id="generatedStaffID"></strong>
+            <button type="button" id="copyStaffIDBtn">Copy ID</button>
+        </div>
+    </div>
+
+    <div class="staff-credential-item">
+        <label>Temporary Six-Digit Start Key</label>
+        <div class="staff-credential-value">
+            <strong id="generatedStartKey"></strong>
+            <button type="button" id="copyStartKeyBtn">Copy Key</button>
+        </div>
+    </div>
+
+    <p class="staff-credential-warning">
+        IMPORTANT: This Start Key is temporary. The staff member
+        must replace it with their own private six-digit PIN during
+        their first login. These credentials will not be shown again.
+    </p>
+
+    <button type="button" id="closeStaffCredentialsBtn">
+        CLOSE
+    </button>
+
+</div>
+    </div>
+
+
+    <!-- STAFF DIRECTORY -->
+
+    <div class="staff-card">
+
+        <div class="staff-directory-header">
+            <div>
+                <h3>Registered Staff</h3>
+                <p>View and manage organization staff records.</p>
+            </div>
+
+            <button type="button" id="refreshStaffBtn">
+                Refresh
+            </button>
+        </div>
+
+        <div class="staff-statistics">
+            <div>
+                <span>Total Staff</span>
+                <strong id="totalStaff">0</strong>
+            </div>
+
+            <div>
+                <span>Active Staff</span>
+                <strong id="activeStaff">0</strong>
+            </div>
+
+            <div>
+                <span>Deregistered</span>
+                <strong id="inactiveStaff">0</strong>
+            </div>
+        </div>
+
+        <div class="staff-table-container">
+
+            <table class="staff-table">
+
+                <thead>
+                    <tr>
+                        <th>Staff ID</th>
+                        <th>Full Name</th>
+                        <th>Gender</th>
+                        <th>DOB</th>
+                        <th>Role</th>
+                        <th>Status</th>
+                        <th>Registered</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+
+                <tbody id="staffTableBody">
+                    <tr>
+                        <td colspan="8">Loading staff records...</td>
+                    </tr>
+                </tbody>
+
+            </table>
+
+        </div>
+
+        <p id="staffDirectoryMessage" aria-live="polite"></p>
+
+    </div>
+
+</section>
   <section class="helpdesk-section" aria-labelledby="helpdeskHeading">
     <div class="welcome">
       <div><h1 id="helpdeskHeading">Helpdesk Management</h1><p>Review support tickets, update progress and reply to clients.</p></div>
@@ -517,6 +1331,396 @@ $("deleteButton").addEventListener("click",deleteApplication);
 $("detailsModal").addEventListener("click",event=>{if(event.target===$("detailsModal"))closeDetails();});
 document.addEventListener("keydown",event=>{if(event.key==="Escape"&&!$("detailsModal").classList.contains("hidden"))closeDetails(); else if(event.key==="Escape"&&!$("ticketModal").classList.contains("hidden"))closeTicketModal();});
 checkSession();
+</script>
+<script>
+/* ==========================================
+   GOREALE STAFF MANAGEMENT JAVASCRIPT
+========================================== */
+
+const staffForm = document.getElementById("staffRegistrationForm");
+
+const staffRegisterBtn = document.getElementById("registerStaffBtn");
+
+const staffMessage = document.getElementById("staffRegistrationMessage");
+
+const staffTableBody = document.getElementById("staffTableBody");
+
+const staffDirectoryMessage = document.getElementById("staffDirectoryMessage");
+
+const staffRefreshBtn = document.getElementById("refreshStaffBtn");
+
+
+/* ==========================================
+   HELPER: ESCAPE HTML
+========================================== */
+
+function escapeStaffHTML(value) {
+    return String(value ?? "").replace(/[&<>"']/g, char => ({
+        "&": "&amp;",
+        "<": "&lt;",
+        ">": "&gt;",
+        '"': "&quot;",
+        "'": "&#39;"
+    })[char]);
+}
+
+
+/* ==========================================
+   REGISTER STAFF
+========================================== */
+
+staffForm.addEventListener("submit", async function(event) {
+
+    event.preventDefault();
+
+    staffRegisterBtn.disabled = true;
+    staffRegisterBtn.textContent = "REGISTERING...";
+
+    staffMessage.textContent = "Please wait while staff details are saved.";
+    staffMessage.className = "";
+
+    const staffData = {
+        fullName: document.getElementById("staffFullName").value.trim(),
+        gender: document.getElementById("staffGender").value,
+        dob: document.getElementById("staffDOB").value,
+        role: document.getElementById("staffRole").value
+    };
+
+    try {
+
+        const response = await fetch("/api/admin/staff", {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json"
+            },
+            credentials: "same-origin",
+            body: JSON.stringify(staffData)
+        });
+
+        const result = await response.json();
+
+        if (!response.ok) {
+            throw new Error(result.message || "Staff registration failed.");
+        }
+
+        // ==========================================
+// DISPLAY GENERATED STAFF CREDENTIALS
+// ==========================================
+
+if (
+    !result.credentials ||
+    !result.credentials.staffID ||
+    !result.credentials.startKey
+) {
+    throw new Error(
+        "Staff was registered, but credentials were not returned. Contact the administrator."
+    );
+}
+
+staffMessage.className = "staff-success";
+
+staffMessage.textContent =
+    "Staff registered successfully. Login credentials are displayed below.";
+
+document.getElementById("generatedStaffID").textContent =
+    result.credentials.staffID;
+
+document.getElementById("generatedStartKey").textContent =
+    result.credentials.startKey;
+
+document.getElementById("staffCredentialsPanel").hidden = false;
+
+staffForm.reset();
+
+await loadStaffRecords();
+
+    } catch (error) {
+
+        console.error("STAFF REGISTRATION ERROR:", error);
+
+        staffMessage.className = "staff-error";
+        staffMessage.textContent = error.message;
+
+    } finally {
+
+        staffRegisterBtn.disabled = false;
+        staffRegisterBtn.textContent = "REGISTER STAFF";
+
+    }
+
+});
+
+// ==========================================
+// COPY STAFF CREDENTIALS
+// ==========================================
+
+document.getElementById("copyStaffIDBtn").addEventListener("click", async function() {
+
+    const staffID = document.getElementById("generatedStaffID").textContent;
+
+    try {
+        await navigator.clipboard.writeText(staffID);
+        this.textContent = "Copied!";
+    } catch (error) {
+        alert("Unable to copy Staff ID. Please copy it manually.");
+    }
+
+});
+
+
+document.getElementById("copyStartKeyBtn").addEventListener("click", async function() {
+
+    const startKey = document.getElementById("generatedStartKey").textContent;
+
+    try {
+        await navigator.clipboard.writeText(startKey);
+        this.textContent = "Copied!";
+    } catch (error) {
+        alert("Unable to copy Start Key. Please copy it manually.");
+    }
+
+});
+
+
+// ==========================================
+// CLOSE CREDENTIALS PANEL
+// ==========================================
+
+document.getElementById("closeStaffCredentialsBtn").addEventListener("click", function() {
+
+    document.getElementById("staffCredentialsPanel").hidden = true;
+
+    document.getElementById("generatedStaffID").textContent = "";
+    document.getElementById("generatedStartKey").textContent = "";
+
+    document.getElementById("copyStaffIDBtn").textContent = "Copy ID";
+    document.getElementById("copyStartKeyBtn").textContent = "Copy Key";
+
+});
+/* ==========================================
+   LOAD STAFF RECORDS
+========================================== */
+
+async function loadStaffRecords() {
+
+    staffDirectoryMessage.textContent = "Loading staff records...";
+
+    try {
+
+        const response = await fetch("/api/admin/staff", {
+            method: "GET",
+            credentials: "same-origin"
+        });
+
+        const result = await response.json();
+
+        if (!response.ok) {
+            throw new Error(result.message || "Unable to load staff records.");
+        }
+
+        const staff = result.staff || [];
+const isSuperadmin = result.isSuperadmin === true;
+        document.getElementById("totalStaff").textContent = staff.length;
+
+        document.getElementById("activeStaff").textContent =
+            staff.filter(person => person.status === "active").length;
+
+        document.getElementById("inactiveStaff").textContent =
+            staff.filter(person => person.status === "inactive").length;
+
+        if (staff.length === 0) {
+
+            staffTableBody.innerHTML = `
+                <tr>
+                    <td colspan="8">No staff registered yet.</td>
+                </tr>
+            `;
+
+            staffDirectoryMessage.textContent = "";
+            return;
+        }
+
+        staffTableBody.innerHTML = staff.map(person => {
+
+            const active = person.status === "active";
+
+            const dob = person.dob
+                ? new Date(person.dob).toLocaleDateString()
+                : "N/A";
+
+            const registered = person.created_at
+                ? new Date(person.created_at).toLocaleDateString()
+                : "N/A";
+
+            return `
+                <tr>
+
+                    <td><strong>${escapeStaffHTML(person.staff_id)}</strong></td>
+
+                    <td>${escapeStaffHTML(person.full_name)}</td>
+
+                    <td>${escapeStaffHTML(person.gender)}</td>
+
+                    <td>${escapeStaffHTML(dob)}</td>
+
+                    <td>${escapeStaffHTML(person.role)}</td>
+
+                    <td>
+                        <span class="staff-status ${active ? "active" : "inactive"}">
+                            ${active ? "ACTIVE" : "DEREGISTERED"}
+                        </span>
+                    </td>
+
+                    <td>${escapeStaffHTML(registered)}</td>
+
+                    <td>
+
+                        <button
+                            class="staff-action staff-deregister"
+                            data-staff-action="deregister"
+                            data-staff-id="${escapeStaffHTML(person.staff_id)}"
+                            ${active ? "" : "disabled"}
+                        >
+                            Deregister
+                        </button>
+
+                        <button
+                            class="staff-action staff-delete"
+                            data-staff-action="delete"
+                            data-staff-id="${escapeStaffHTML(person.staff_id)}"
+                        >
+                            Delete
+                        </button>
+
+                    </td>
+
+                </tr>
+            `;
+
+        }).join("");
+
+        staffDirectoryMessage.textContent = "";
+
+    } catch (error) {
+
+        console.error("STAFF DIRECTORY ERROR:", error);
+
+        staffDirectoryMessage.textContent = error.message;
+
+    }
+
+}
+
+
+/* ==========================================
+   STAFF ACTION BUTTONS
+========================================== */
+
+staffTableBody.addEventListener("click", async function(event) {
+
+    const button = event.target.closest("[data-staff-action]");
+
+    if (!button) return;
+
+    const staffId = button.dataset.staffId;
+    const action = button.dataset.staffAction;
+
+    if (action === "deregister") {
+
+        const confirmed = confirm(
+            "Are you sure you want to deregister staff member " + staffId + "?"
+        );
+
+        if (!confirmed) return;
+
+        button.disabled = true;
+
+        try {
+
+            const response = await fetch(
+                `/api/admin/staff/${encodeURIComponent(staffId)}/deregister`,
+                {
+                    method: "PATCH",
+                    credentials: "same-origin"
+                }
+            );
+
+            const result = await response.json();
+
+            if (!response.ok) {
+                throw new Error(result.message || "Deregistration failed.");
+            }
+
+            alert("Staff member deregistered successfully.");
+
+            await loadStaffRecords();
+
+        } catch (error) {
+
+            alert(error.message);
+            button.disabled = false;
+
+        }
+
+    }
+
+
+    if (action === "delete") {
+
+        const confirmed = confirm(
+            "PERMANENT DELETION\n\n" +
+            "Delete staff record " + staffId + " permanently?\n\n" +
+            "This action cannot be undone."
+        );
+
+        if (!confirmed) return;
+
+        button.disabled = true;
+
+        try {
+
+            const response = await fetch(
+                `/api/admin/staff/${encodeURIComponent(staffId)}`,
+                {
+                    method: "DELETE",
+                    credentials: "same-origin"
+                }
+            );
+
+            const result = await response.json();
+
+            if (!response.ok) {
+                throw new Error(result.message || "Staff deletion failed.");
+            }
+
+            alert("Staff record permanently deleted.");
+
+            await loadStaffRecords();
+
+        } catch (error) {
+
+            alert(error.message);
+            button.disabled = false;
+
+        }
+
+    }
+
+});
+
+
+/* ==========================================
+   REFRESH DIRECTORY
+========================================== */
+
+staffRefreshBtn.addEventListener("click", loadStaffRecords);
+
+
+/* ==========================================
+   INITIAL LOAD
+========================================== */
+
+loadStaffRecords();
 </script>
 </body>
 </html>
