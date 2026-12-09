@@ -2504,11 +2504,16 @@ app.post("/api/admin/staff", requireAdmin, async (req, res) => {
 
         for (let attempt = 1; attempt <= 10; attempt++) {
 
-            const { staffID, startKey } = generateStaffCredentials();
+            const { staffID, startKey } =
+                generateStaffCredentials();
 
             const startKeyHash = await bcrypt.hash(startKey, 12);
 
             try {
+
+                // ==================================
+                // BEGIN TRANSACTION
+                // ==================================
 
                 await client.query("BEGIN");
                 transactionStarted = true;
@@ -2528,6 +2533,7 @@ app.post("/api/admin/staff", requireAdmin, async (req, res) => {
                         role
                     )
                     VALUES ($1, $2, $3, $4, $5)
+
                     RETURNING
                         staff_id,
                         full_name,
@@ -2550,35 +2556,33 @@ app.post("/api/admin/staff", requireAdmin, async (req, res) => {
                 // INSERT STAFF AUTHENTICATION
                 // ==================================
 
-                
-await client.query(
-    `
-    INSERT INTO goreale_staff_auth
-    (
-        staff_id,
-        pin_hash,
-        start_key_hash,
-        must_change_pin,
-        start_key_expires_at,
-        created_at,
-        updated_at
-    )
-    VALUES (
-        $1,
-        NULL,
-        $2,
-        TRUE,
-        CURRENT_TIMESTAMP + INTERVAL '24 hours',
-        CURRENT_TIMESTAMP,
-        CURRENT_TIMESTAMP
-    )
-    `,
-    [
-        staffID,
-        startKeyHash
-    ]
-);
-
+                await client.query(
+                    `
+                    INSERT INTO goreale_staff_auth
+                    (
+                        staff_id,
+                        pin_hash,
+                        start_key_hash,
+                        must_change_pin,
+                        start_key_expires_at,
+                        created_at,
+                        updated_at
+                    )
+                    VALUES (
+                        $1,
+                        NULL,
+                        $2,
+                        TRUE,
+                        CURRENT_TIMESTAMP + INTERVAL '24 hours',
+                        CURRENT_TIMESTAMP,
+                        CURRENT_TIMESTAMP
+                    )
+                    `,
+                    [
+                        staffID,
+                        startKeyHash
+                    ]
+                );
 
                 // ==================================
                 // COMMIT TRANSACTION
@@ -2588,7 +2592,7 @@ await client.query(
                 transactionStarted = false;
 
                 // ==================================
-                // SUCCESS RESPONSE
+                // RETURN STAFF CREDENTIALS
                 // ==================================
 
                 return res.status(201).json({
@@ -2600,9 +2604,12 @@ await client.query(
                     staff: staffResult.rows[0],
 
                     credentials: {
-                        staffID: staffID,
-                        startKey: startKey
-                    }
+                        staffID,
+                        startKey
+                    },
+
+                    notice:
+                        "The Start Key is temporary. The staff member must change it to a private six-digit PIN during their first login."
 
                 });
 
@@ -2613,12 +2620,21 @@ await client.query(
                 // ==================================
 
                 if (transactionStarted) {
+
                     await client.query("ROLLBACK");
+
                     transactionStarted = false;
+
                 }
 
-                // Retry duplicate Staff ID
-                if (dbError.code === "23505" && attempt < 10) {
+                // ==================================
+                // RETRY DUPLICATE STAFF ID
+                // ==================================
+
+                if (
+                    dbError.code === "23505" &&
+                    attempt < 10
+                ) {
 
                     console.warn(
                         "Duplicate Staff ID generated. Retrying:",
@@ -2626,18 +2642,33 @@ await client.query(
                     );
 
                     continue;
+
                 }
 
                 throw dbError;
+
             }
+
         }
 
+        // ======================================
+        // MAXIMUM RETRIES EXCEEDED
+        // ======================================
+
         return res.status(500).json({
+
             success: false,
-            message: "Unable to generate a unique Staff ID. Please try again."
+
+            message:
+                "Unable to generate a unique Staff ID. Please try again."
+
         });
 
     } catch (error) {
+
+        // ======================================
+        // GENERAL ERROR HANDLING
+        // ======================================
 
         console.error(
             "STAFF REGISTRATION ERROR:",
@@ -2647,65 +2678,19 @@ await client.query(
         );
 
         if (client && transactionStarted) {
+
             try {
+
                 await client.query("ROLLBACK");
+
                 transactionStarted = false;
+
             } catch (rollbackError) {
+
                 console.error(
                     "STAFF REGISTRATION ROLLBACK ERROR:",
                     rollbackError.message
                 );
-            }
-        }
-
-        return res.status(500).json({
-            success: false,
-            message: "Server error during staff registration."
-        });
-
-    } finally {
-
-        if (client) {
-            client.release();
-        }
-
-    }
-
-});
-
-                // ======================================
-                // RETURN NEW STAFF CREDENTIALS
-                // ======================================
-
-                return res.status(201).json({
-
-                    success: true,
-
-                    message: "Staff registered successfully.",
-
-                    staff,
-
-                    credentials: {
-                        staffID,
-                        startKey
-                    },
-
-                    notice:
-                        "The Start Key is temporary. The staff member must change it to a private six-digit PIN during their first login."
-
-                });
-
-            } catch (error) {
-
-                await client.query("ROLLBACK");
-
-                // Retry duplicate Staff ID.
-
-                if (error.code === "23505") {
-                    continue;
-                }
-
-                throw error;
 
             }
 
@@ -2716,23 +2701,15 @@ await client.query(
             success: false,
 
             message:
-                "Unable to generate a unique Staff ID. Please retry."
-
-        });
-
-    } catch (error) {
-
-        console.error("STAFF REGISTRATION ERROR:", error);
-
-        return res.status(500).json({
-
-            success: false,
-
-            message: "Server error during staff registration."
+                "Server error during staff registration."
 
         });
 
     } finally {
+
+        // ======================================
+        // RELEASE DATABASE CONNECTION
+        // ======================================
 
         if (client) {
             client.release();
@@ -2741,6 +2718,8 @@ await client.query(
     }
 
 });
+
+
 // ==========================================
 // GET ALL STAFF
 // GET /api/admin/staff
