@@ -4745,6 +4745,322 @@ app.post(
     }
 );
 
+// ==========================================
+// GOREALE STAFF LOGIN
+// POST /api/staff/login
+//
+// Supports:
+// 1. Temporary Start Key (first-time login)
+// 2. Permanent six-digit PIN (normal login)
+// ==========================================
+
+app.post("/api/staff/login", async (req, res) => {
+
+    try {
+
+        const staffId = String(req.body.staffId || "")
+            .trim()
+            .toUpperCase();
+
+        // Frontend sends both Start Key and permanent PIN
+        // using the property name "pin".
+        const pin = String(req.body.pin || "").trim();
+
+        // ======================================
+        // VALIDATE INPUT
+        // ======================================
+
+        if (!/^GAI[A-Z0-9]{7}$/.test(staffId)) {
+
+            return res.status(400).json({
+                success: false,
+                message: "Enter a valid GOREALE Staff ID."
+            });
+
+        }
+
+        if (!/^\d{6}$/.test(pin)) {
+
+            return res.status(400).json({
+                success: false,
+                message: "Enter your six-digit Start Key or permanent PIN."
+            });
+
+        }
+
+        // ======================================
+        // GET STAFF AUTHENTICATION RECORD
+        // ======================================
+
+        const result = await pool.query(`
+            SELECT
+                staff_id,
+                pin_hash,
+                must_change_pin,
+                start_key_hash,
+                start_key_expires_at,
+                start_key_used_at,
+                failed_attempts,
+                locked_until
+            FROM goreale_staff_auth
+            WHERE staff_id = $1
+            LIMIT 1
+        `, [staffId]);
+
+        if (result.rows.length === 0) {
+
+            return res.status(401).json({
+                success: false,
+                message: "Invalid Staff ID or PIN."
+            });
+
+        }
+
+        const auth = result.rows[0];
+
+        // ======================================
+        // CHECK ACCOUNT LOCK
+        // ======================================
+
+        if (
+            auth.locked_until &&
+            new Date(auth.locked_until) > new Date()
+        ) {
+
+            return res.status(423).json({
+                success: false,
+                message: "Your account is temporarily locked. Please try again later."
+            });
+
+        }
+
+        // ======================================
+        // DETERMINE LOGIN TYPE
+        // ======================================
+
+        const firstTimeLogin =
+            auth.must_change_pin === true ||
+            !auth.pin_hash;
+
+        // ======================================
+        // FIRST-TIME LOGIN: VERIFY START KEY
+        // ======================================
+
+        if (firstTimeLogin) {
+
+            if (
+                !auth.start_key_hash ||
+                auth.start_key_used_at ||
+                !auth.start_key_expires_at ||
+                new Date(auth.start_key_expires_at) <= new Date()
+            ) {
+
+                return res.status(401).json({
+                    success: false,
+                    message: "Your Start Key is invalid, expired, or already used. Contact the administrator."
+                });
+
+            }
+
+            const validStartKey = await bcrypt.compare(
+                pin,
+                auth.start_key_hash
+            );
+
+            if (!validStartKey) {
+
+                const attempts = Number(auth.failed_attempts || 0) + 1;
+
+                const locked = attempts >= 5;
+
+                await pool.query(`
+                    UPDATE goreale_staff_auth
+                    SET
+                        failed_attempts = $2,
+                        locked_until = CASE
+                            WHEN $3 = TRUE
+                            THEN NOW() + INTERVAL '15 minutes'
+                            ELSE NULL
+                        END,
+                        updated_at = NOW()
+                    WHERE staff_id = $1
+                `, [staffId, attempts, locked]);
+
+                return res.status(401).json({
+                    success: false,
+                    message: locked
+                        ? "Too many incorrect attempts. Your account is locked for 15 minutes."
+                        : "Invalid Staff ID or Start Key."
+                });
+
+            }
+
+            // ==================================
+            // START KEY VERIFIED
+            // PIN SETUP IS REQUIRED
+            // ==================================
+
+            await pool.query(`
+                UPDATE goreale_staff_auth
+                SET
+                    failed_attempts = 0,
+                    locked_until = NULL,
+                    updated_at = NOW()
+                WHERE staff_id = $1
+            `, [staffId]);
+
+            return res.status(200).json({
+
+                success: true,
+
+                setupRequired: true,
+
+                mustChangePin: true,
+
+                staffId: staffId,
+
+                message: "Your Start Key has been verified. Create your permanent six-digit PIN."
+
+            });
+
+        }
+
+        // ======================================
+        // NORMAL LOGIN: VERIFY PERMANENT PIN
+        // ======================================
+
+        const validPin = await bcrypt.compare(
+            pin,
+            auth.pin_hash
+        );
+
+        if (!validPin) {
+
+            const attempts = Number(auth.failed_attempts || 0) + 1;
+
+            const locked = attempts >= 5;
+
+            await pool.query(`
+                UPDATE goreale_staff_auth
+                SET
+                    failed_attempts = $2,
+                    locked_until = CASE
+                        WHEN $3 = TRUE
+                        THEN NOW() + INTERVAL '15 minutes'
+                        ELSE NULL
+                    END,
+                    updated_at = NOW()
+                WHERE staff_id = $1
+            `, [staffId, attempts, locked]);
+
+            return res.status(401).json({
+                success: false,
+                message: locked
+                    ? "Too many incorrect attempts. Your account is locked for 15 minutes."
+                    : "Invalid Staff ID or PIN."
+            });
+
+        }
+
+        // ======================================
+        // SUCCESSFUL PERMANENT PIN LOGIN
+        // CREATE STAFF SESSION
+        // ======================================
+
+        if (!req.session) {
+
+            throw new Error(
+                "Session middleware is not configured."
+            );
+
+        }
+
+        // Regenerate session to prevent session fixation.
+        await new Promise((resolve, reject) => {
+
+            req.session.regenerate(error => {
+
+                if (error) {
+                    return reject(error);
+                }
+
+                resolve();
+
+            });
+
+        });
+
+        // Store authenticated staff identity.
+        req.session.staffId = staffId;
+
+        // Save session before sending successful response.
+        await new Promise((resolve, reject) => {
+
+            req.session.save(error => {
+
+                if (error) {
+                    return reject(error);
+                }
+
+                resolve();
+
+            });
+
+        });
+
+        // ======================================
+        // UPDATE LOGIN RECORD
+        // ======================================
+
+        await pool.query(`
+            UPDATE goreale_staff_auth
+            SET
+                failed_attempts = 0,
+                locked_until = NULL,
+                last_login = NOW(),
+                updated_at = NOW()
+            WHERE staff_id = $1
+        `, [staffId]);
+
+        // ======================================
+        // LOGIN SUCCESS
+        // ======================================
+
+        return res.status(200).json({
+
+            success: true,
+
+            setupRequired: false,
+
+            mustChangePin: false,
+
+            staffId: staffId,
+
+            redirect: "/staff-dashboard.html",
+
+            message: "Staff login successful."
+
+        });
+
+    } catch (error) {
+
+        console.error(
+            "STAFF LOGIN ROUTE ERROR:",
+            error
+        );
+
+        return res.status(500).json({
+
+            success: false,
+
+            message: "A server error occurred during staff login."
+
+        });
+
+    }
+
+});
+
  
  // ==========================================
  // STAFF FIRST-TIME PIN SETUP
