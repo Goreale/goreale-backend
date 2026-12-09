@@ -802,11 +802,18 @@ await pool.query(`
             REFERENCES goreale_staff(staff_id)
             ON DELETE CASCADE,
 
-        -- Temporary or permanent PIN (bcrypt hash)
+        -- PIN authentication (bcrypt hash)
         pin_hash TEXT,
 
         -- First-time PIN change requirement
         must_change_pin BOOLEAN NOT NULL DEFAULT TRUE,
+
+        -- Temporary six-digit Start Key (bcrypt hash)
+        start_key_hash TEXT,
+
+        start_key_expires_at TIMESTAMPTZ,
+
+        start_key_used_at TIMESTAMPTZ,
 
         -- Login security
         failed_attempts INTEGER NOT NULL DEFAULT 0,
@@ -836,6 +843,14 @@ await pool.query(`
         ADD COLUMN IF NOT EXISTS must_change_pin
             BOOLEAN NOT NULL DEFAULT TRUE,
 
+        ADD COLUMN IF NOT EXISTS start_key_hash TEXT,
+
+        ADD COLUMN IF NOT EXISTS start_key_expires_at
+            TIMESTAMPTZ,
+
+        ADD COLUMN IF NOT EXISTS start_key_used_at
+            TIMESTAMPTZ,
+
         ADD COLUMN IF NOT EXISTS failed_attempts
             INTEGER NOT NULL DEFAULT 0,
 
@@ -854,7 +869,7 @@ await pool.query(`
 
 
 // ======================================
-// REMOVE OLD ACTIVATION CODE COLUMNS
+// REMOVE OBSOLETE ACTIVATION CODE COLUMNS
 // ======================================
 
 await pool.query(`
@@ -872,7 +887,7 @@ console.log(
     "GOREALE staff authentication table ready."
 );
 
-    }
+
 // ==========================================
 // CREATE STAFF COMMUNICATION TABLES
 // ==========================================
@@ -2535,33 +2550,35 @@ app.post("/api/admin/staff", requireAdmin, async (req, res) => {
                 // INSERT STAFF AUTHENTICATION
                 // ==================================
 
-                await client.query(
-                    `
-                    INSERT INTO goreale_staff_auth
-                    (
-                        staff_id,
-                        pin_hash,
-                        activation_code_hash,
-                        must_change_pin,
-                        activation_code_expires_at,
-                        created_at,
-                        updated_at
-                    )
-                    VALUES (
-                        $1,
-                        NULL,
-                        $2,
-                        TRUE,
-                        CURRENT_TIMESTAMP + INTERVAL '24 hours',
-                        CURRENT_TIMESTAMP,
-                        CURRENT_TIMESTAMP
-                    )
-                    `,
-                    [
-                        staffID,
-                        startKeyHash
-                    ]
-                );
+                
+await client.query(
+    `
+    INSERT INTO goreale_staff_auth
+    (
+        staff_id,
+        pin_hash,
+        start_key_hash,
+        must_change_pin,
+        start_key_expires_at,
+        created_at,
+        updated_at
+    )
+    VALUES (
+        $1,
+        NULL,
+        $2,
+        TRUE,
+        CURRENT_TIMESTAMP + INTERVAL '24 hours',
+        CURRENT_TIMESTAMP,
+        CURRENT_TIMESTAMP
+    )
+    `,
+    [
+        staffID,
+        startKeyHash
+    ]
+);
+
 
                 // ==================================
                 // COMMIT TRANSACTION
