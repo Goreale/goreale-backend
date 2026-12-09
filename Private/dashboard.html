@@ -677,7 +677,262 @@ button {
     .staff-statistics div { padding: 0.45rem; }
     .staff-statistics strong { font-size: 1rem; }
 }
+/* ==========================================
+   GOREALE MEETINGS & ASSIGNMENTS
+   RESPONSIVE TYPOGRAPHY AND LAYOUT
+========================================== */
 
+#meetings-assignments {
+    width: 100%;
+    max-width: 100%;
+    box-sizing: border-box;
+    padding: clamp(0.65rem, 2vw, 1.25rem);
+    background: #F5F5DC;
+    color: #454545;
+    font-family: Arial, sans-serif;
+    font-size: 0.78rem;
+}
+
+/* HEADINGS */
+
+#meetings-assignments h2,
+#meetings-assignments h3 {
+    font-family: 'Montserrat', sans-serif;
+    color: #454545;
+    line-height: 1.4;
+}
+
+#meetings-assignments .admin-section-header {
+    margin-bottom: 1.2rem;
+}
+
+#meetings-assignments .admin-section-header h2 {
+    font-size: clamp(0.95rem, 2vw, 1.2rem);
+    font-weight: 700;
+    margin: 0 0 0.35rem;
+}
+
+#meetings-assignments .admin-section-header p,
+#meetings-assignments .section-description {
+    color: #666;
+    font-size: 0.72rem;
+    line-height: 1.6;
+    margin: 0.25rem 0;
+}
+
+/* MANAGEMENT CARDS */
+
+#meetings-assignments .management-card {
+    width: 100%;
+    box-sizing: border-box;
+    background: #FFFDF2;
+    border: 1px solid #dedecb;
+    border-radius: 0.55rem;
+    padding: clamp(0.75rem, 2vw, 1.15rem);
+    margin-bottom: 1rem;
+    box-shadow: 0 0.1rem 0.35rem rgba(0,0,0,0.035);
+}
+
+#meetings-assignments .management-card h3 {
+    font-size: clamp(0.82rem, 1.5vw, 1rem);
+    font-weight: 700;
+    margin: 0 0 0.4rem;
+}
+
+/* FORM GRID */
+
+#meetings-assignments .form-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.85rem;
+    margin-top: 1rem;
+}
+
+#meetings-assignments .form-group {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+}
+
+#meetings-assignments .full-width {
+    grid-column: 1 / -1;
+}
+
+/* LABELS */
+
+#meetings-assignments .form-group label {
+    font-size: 0.7rem;
+    font-weight: 600;
+    margin-bottom: 0.35rem;
+    color: #454545;
+}
+
+/* INPUTS */
+
+#meetings-assignments input,
+#meetings-assignments select,
+#meetings-assignments textarea {
+    width: 100%;
+    min-width: 0;
+    min-height: 1.45rem;
+    box-sizing: border-box;
+    padding: 0.35rem 0.45rem;
+    border: 1px solid #ccc;
+    border-radius: 0.35rem;
+    font-size: 0.72rem;
+    font-family: Arial, sans-serif;
+    background: #fff;
+    color: #454545;
+}
+
+#meetings-assignments input::placeholder,
+#meetings-assignments textarea::placeholder {
+    color: #999;
+    font-size: 0.68rem;
+}
+
+#meetings-assignments input:focus,
+#meetings-assignments select:focus,
+#meetings-assignments textarea:focus {
+    outline: none;
+    border-color: #355E3B;
+    box-shadow: 0 0 0 0.12rem rgba(53,94,59,0.12);
+}
+
+#meetings-assignments textarea {
+    min-height: 5rem;
+    resize: vertical;
+    line-height: 1.5;
+}
+
+/* BUTTONS */
+
+#meetings-assignments .admin-action-btn {
+    margin-top: 1rem;
+    padding: 0.65rem 1rem;
+    border: none;
+    border-radius: 0.35rem;
+    background: #355E3B;
+    color: #fff;
+    font-family: 'Montserrat', sans-serif;
+    font-size: 0.7rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.2s ease;
+}
+
+#meetings-assignments .admin-action-btn:hover {
+    background: #24452b;
+}
+
+/* TABLES */
+
+#meetings-assignments .table-responsive {
+    width: 100%;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    margin-top: 0.85rem;
+}
+
+#meetings-assignments .admin-table {
+    width: 100%;
+    border-collapse: collapse;
+    min-width: 38rem;
+}
+
+#meetings-assignments .admin-table th,
+#meetings-assignments .admin-table td {
+    padding: 0.65rem;
+    text-align: left;
+    border-bottom: 1px solid #e5e5d8;
+    font-size: 0.68rem;
+    line-height: 1.5;
+    color: #454545;
+}
+
+#meetings-assignments .admin-table th {
+    background: #eaeacf;
+    color: #454545;
+    font-family: 'Montserrat', sans-serif;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+/* ==========================================
+   SMALL PHONES
+========================================== */
+
+@media (max-width: 380px) {
+
+    #meetings-assignments {
+        padding: 0.5rem;
+        font-size: 0.7rem;
+    }
+
+    #meetings-assignments .management-card {
+        padding: 0.65rem;
+        border-radius: 0.4rem;
+    }
+
+    #meetings-assignments .form-grid {
+        grid-template-columns: 1fr;
+        gap: 0.7rem;
+    }
+
+    #meetings-assignments .full-width {
+        grid-column: auto;
+    }
+
+    #meetings-assignments .admin-action-btn {
+        width: 100%;
+    }
+
+}
+
+/* ==========================================
+   TABLETS AND MOBILE
+========================================== */
+
+@media (min-width: 381px) and (max-width: 650px) {
+
+    #meetings-assignments {
+        padding: 0.75rem;
+    }
+
+    #meetings-assignments .form-grid {
+        grid-template-columns: 1fr;
+    }
+
+    #meetings-assignments .full-width {
+        grid-column: auto;
+    }
+
+    #meetings-assignments .admin-action-btn {
+        width: 100%;
+    }
+
+}
+
+/* ==========================================
+   LARGE SCREENS
+========================================== */
+
+@media (min-width: 1200px) {
+
+    #meetings-assignments {
+        padding: 1.5rem;
+        font-size: 0.82rem;
+    }
+
+    #meetings-assignments .form-grid {
+        gap: 1rem;
+    }
+
+    #meetings-assignments .management-card {
+        padding: 1.4rem;
+    }
+
+}
 </style>
 </head>
 <body>
@@ -893,6 +1148,378 @@ button {
         </div>
 
         <p id="staffDirectoryMessage" aria-live="polite"></p>
+
+    </div>
+
+</section>
+<!-- ==========================================
+     GOREALE ADMIN DASHBOARD
+     MEETINGS & ASSIGNMENTS MANAGEMENT
+=========================================== -->
+
+<section id="meetings-assignments">
+
+    <div class="admin-section-header">
+        <div>
+            <h2>Meetings & Assignments</h2>
+            <p>Manage organizational meetings, activities and staff responsibilities.</p>
+        </div>
+    </div>
+
+    <!-- ======================================
+         SCHEDULE MEETING
+    ======================================= -->
+
+    <div class="management-card">
+
+        <h3>Schedule a Meeting</h3>
+        <p class="section-description">
+            Create and schedule official GOREALE meetings.
+        </p>
+
+        <form id="scheduleMeetingForm">
+
+            <div class="form-grid">
+
+                <div class="form-group">
+                    <label for="meetingTitle">Meeting Title</label>
+                    <input
+                        type="text"
+                        id="meetingTitle"
+                        name="meeting_title"
+                        placeholder="Enter meeting title"
+                        required>
+                </div>
+
+                <div class="form-group">
+                    <label for="meetingType">Meeting Type</label>
+                    <select id="meetingType" name="meeting_type" required>
+                        <option value="">Select meeting type</option>
+                        <option value="Executive Meeting">Executive Meeting</option>
+                        <option value="Staff Meeting">Staff Meeting</option>
+                        <option value="Committee Meeting">Committee Meeting</option>
+                        <option value="General Meeting">General Meeting</option>
+                        <option value="Project Meeting">Project Meeting</option>
+                        <option value="Emergency Meeting">Emergency Meeting</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label for="meetingDate">Meeting Date</label>
+                    <input
+                        type="date"
+                        id="meetingDate"
+                        name="meeting_date"
+                        required>
+                </div>
+
+                <div class="form-group">
+                    <label for="meetingTime">Meeting Time</label>
+                    <input
+                        type="time"
+                        id="meetingTime"
+                        name="meeting_time"
+                        required>
+                </div>
+
+                <div class="form-group full-width">
+                    <label for="meetingVenue">Meeting Venue</label>
+                    <input
+                        type="text"
+                        id="meetingVenue"
+                        name="meeting_venue"
+                        placeholder="Enter meeting venue"
+                        required>
+                </div>
+
+                <div class="form-group full-width">
+                    <label for="meetingDescription">Agenda / Description</label>
+                    <textarea
+                        id="meetingDescription"
+                        name="description"
+                        rows="4"
+                        placeholder="Enter meeting agenda and details"></textarea>
+                </div>
+
+            </div>
+
+            <button type="submit" class="admin-action-btn">
+                Schedule Meeting
+            </button>
+
+        </form>
+
+    </div>
+
+
+    <!-- ======================================
+         ASSIGN RESPONSIBILITIES
+    ======================================= -->
+
+    <div class="management-card">
+
+        <h3>Assign Responsibilities</h3>
+        <p class="section-description">
+            Allocate organizational activities and responsibilities
+            to designated officers and team members.
+        </p>
+
+        <form id="assignResponsibilityForm">
+
+            <div class="form-grid">
+
+                <!-- ASSIGNMENT CATEGORY -->
+
+                <div class="form-group full-width">
+                    <label for="assignmentType">Activity / Assignment</label>
+
+                    <select
+                        id="assignmentType"
+                        name="assignment_type"
+                        required>
+
+                        <option value="">Select assignment</option>
+
+                        <option value="Enrolled Members Rehearsal">
+                            Enrolled Members Rehearsal
+                        </option>
+
+                        <option value="Workshop Training">
+                            Workshop Training
+                        </option>
+
+                        <option value="Field Work">
+                            Field Work
+                        </option>
+
+                        <option value="Program Coordination">
+                            Program Coordination
+                        </option>
+
+                        <option value="Grants Application">
+                            Grants Application
+                        </option>
+
+                    </select>
+                </div>
+
+
+                <!-- ASSIGN TO POSITION -->
+
+                <div class="form-group full-width">
+                    <label for="assignedPosition">Assign To</label>
+
+                    <select
+                        id="assignedPosition"
+                        name="assigned_position"
+                        required>
+
+                        <option value="">Select responsible position</option>
+
+                        <option value="Chairperson">Chairperson</option>
+
+                        <option value="Vice Chairperson">Vice Chairperson</option>
+
+                        <option value="Secretary">Secretary</option>
+
+                        <option value="Treasurer">Treasurer</option>
+
+                        <option value="Field Officer">Field Officer</option>
+
+                        <option value="Program Coordinator">
+                            Program Coordinator
+                        </option>
+
+                        <option value="Communication Officer">
+                            Communication Officer
+                        </option>
+
+                        <option value="Mentor 1">Mentor 1</option>
+
+                        <option value="Mentor 2">Mentor 2</option>
+
+                        <option value="Mentor 3">Mentor 3</option>
+
+                        <option value="Volunteers">Volunteers</option>
+
+                    </select>
+                </div>
+
+
+                <!-- ASSIGNMENT TITLE -->
+
+                <div class="form-group full-width">
+                    <label for="assignmentTitle">Assignment Title</label>
+
+                    <input
+                        type="text"
+                        id="assignmentTitle"
+                        name="assignment_title"
+                        placeholder="Enter assignment title"
+                        required>
+                </div>
+
+
+                <!-- DATE AND TIME -->
+
+                <div class="form-group">
+                    <label for="assignmentDate">Activity Date</label>
+
+                    <input
+                        type="date"
+                        id="assignmentDate"
+                        name="assignment_date"
+                        required>
+                </div>
+
+                <div class="form-group">
+                    <label for="assignmentTime">Activity Time</label>
+
+                    <input
+                        type="time"
+                        id="assignmentTime"
+                        name="assignment_time"
+                        required>
+                </div>
+
+
+                <!-- VENUE -->
+
+                <div class="form-group full-width">
+                    <label for="assignmentVenue">Venue / Location</label>
+
+                    <input
+                        type="text"
+                        id="assignmentVenue"
+                        name="assignment_venue"
+                        placeholder="Enter activity venue or location"
+                        required>
+                </div>
+
+
+                <!-- DESCRIPTION -->
+
+                <div class="form-group full-width">
+                    <label for="assignmentDescription">
+                        Instructions / Responsibilities
+                    </label>
+
+                    <textarea
+                        id="assignmentDescription"
+                        name="assignment_description"
+                        rows="5"
+                        placeholder="Describe the responsibilities, expected activities and deliverables..."
+                        required></textarea>
+                </div>
+
+
+                <!-- DEADLINE -->
+
+                <div class="form-group">
+                    <label for="assignmentDeadline">Completion Deadline</label>
+
+                    <input
+                        type="date"
+                        id="assignmentDeadline"
+                        name="completion_deadline">
+                </div>
+
+                <!-- PRIORITY -->
+
+                <div class="form-group">
+                    <label for="assignmentPriority">Priority</label>
+
+                    <select
+                        id="assignmentPriority"
+                        name="priority">
+
+                        <option value="Normal">Normal</option>
+                        <option value="High">High</option>
+                        <option value="Urgent">Urgent</option>
+
+                    </select>
+                </div>
+
+            </div>
+
+            <button type="submit" class="admin-action-btn">
+                Assign Responsibility
+            </button>
+
+        </form>
+
+    </div>
+
+
+    <!-- ======================================
+         MEETINGS TABLE
+    ======================================= -->
+
+    <div class="management-card">
+
+        <h3>Scheduled Meetings</h3>
+
+        <div class="table-responsive">
+
+            <table class="admin-table">
+
+                <thead>
+                    <tr>
+                        <th>Meeting</th>
+                        <th>Date</th>
+                        <th>Time</th>
+                        <th>Venue</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+
+                <tbody id="meetingsTableBody">
+                    <tr>
+                        <td colspan="5">Loading meetings...</td>
+                    </tr>
+                </tbody>
+
+            </table>
+
+        </div>
+
+    </div>
+
+
+    <!-- ======================================
+         ASSIGNMENTS TABLE
+    ======================================= -->
+
+    <div class="management-card">
+
+        <h3>Assigned Responsibilities</h3>
+
+        <div class="table-responsive">
+
+            <table class="admin-table">
+
+                <thead>
+                    <tr>
+                        <th>Activity</th>
+                        <th>Responsible Position</th>
+                        <th>Date</th>
+                        <th>Time</th>
+                        <th>Venue</th>
+                        <th>Priority</th>
+                        <th>Status</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+
+                <tbody id="assignmentsTableBody">
+                    <tr>
+                        <td colspan="8">Loading assignments...</td>
+                    </tr>
+                </tbody>
+
+            </table>
+
+        </div>
 
     </div>
 
@@ -1298,6 +1925,7 @@ async function logout() {
   catch(error) {console.warn("Logout:",error.message);}
   finally {window.location.replace("/admin");}
 }
+
 async function checkSession() {
   try {
     const data = await api("/api/admin/me");
@@ -1311,6 +1939,9 @@ async function checkSession() {
      await loadHelpdeskTickets();
   } catch(error) {console.error("Session check:",error);window.location.replace("/admin");}
 }
+
+
+
 $("refreshTicketsButton").addEventListener("click",refreshHelpdesk);
 $("searchTicketsButton").addEventListener("click",renderHelpdeskTickets);
 $("ticketSearch").addEventListener("keydown",event=>{if(event.key==="Enter")renderHelpdeskTickets();});
@@ -1710,17 +2341,717 @@ staffTableBody.addEventListener("click", async function(event) {
 
 
 /* ==========================================
-   REFRESH DIRECTORY
+   GOREALE MEETINGS & ASSIGNMENTS
+   ADMIN DASHBOARD JAVASCRIPT
 ========================================== */
 
-staffRefreshBtn.addEventListener("click", loadStaffRecords);
+(function () {
+    "use strict";
+
+    const API = {
+        meetings: "/api/admin/meetings",
+        assignments: "/api/admin/assignments"
+    };
+
+    let initialized = false;
+
+    const section = () =>
+        document.getElementById("meetings-assignments");
+
+    // ======================================
+    // ELEMENTS
+    // ======================================
+
+    function getElement(id) {
+        return document.getElementById(id);
+    }
+
+    // ======================================
+    // SAFE HTML OUTPUT
+    // ======================================
+
+    function escapeHTML(value) {
+        return String(value ?? "").replace(/[&<>"']/g, char => ({
+            "&": "&amp;",
+            "<": "&lt;",
+            ">": "&gt;",
+            '"': "&quot;",
+            "'": "&#039;"
+        })[char]);
+    }
+
+    function formatDate(value) {
+        if (!value) return "—";
+
+        const date = new Date(value + "T00:00:00");
+
+        if (Number.isNaN(date.getTime())) {
+            return escapeHTML(value);
+        }
+
+        return date.toLocaleDateString("en-KE", {
+            day: "2-digit",
+            month: "short",
+            year: "numeric"
+        });
+    }
+
+    function formatTime(value) {
+        if (!value) return "—";
+
+        const parts = String(value).split(":");
+
+        if (parts.length < 2) return escapeHTML(value);
+
+        let hours = Number(parts[0]);
+        const minutes = parts[1];
+
+        if (!Number.isInteger(hours) || hours < 0 || hours > 23) {
+            return escapeHTML(value);
+        }
+
+        const period = hours >= 12 ? "PM" : "AM";
+
+        hours = hours % 12 || 12;
+
+        return `${hours}:${minutes} ${period}`;
+    }
+
+    // ======================================
+    // NOTIFICATIONS
+    // ======================================
+
+    function notify(message, type = "success") {
+        let notice = getElement("meetingsAssignmentsNotice");
+
+        if (!notice) {
+            notice = document.createElement("div");
+            notice.id = "meetingsAssignmentsNotice";
+
+            const target = section();
+
+            if (!target) return;
+
+            target.prepend(notice);
+        }
+
+        notice.textContent = message;
+
+        notice.style.cssText = `
+            padding: 10px 12px;
+            margin-bottom: 12px;
+            border-radius: 5px;
+            font-size: 0.75rem;
+            font-weight: 600;
+            background: ${type === "success" ? "#e5f2e7" : "#fbe7e7"};
+            color: ${type === "success" ? "#245c30" : "#a12626"};
+            border: 1px solid ${type === "success" ? "#b8d9bd" : "#e7baba"};
+        `;
+
+        notice.scrollIntoView({
+            behavior: "smooth",
+            block: "nearest"
+        });
+    }
+
+    // ======================================
+    // API REQUEST HELPER
+    // ======================================
+
+    async function apiRequest(url, options = {}) {
+
+        const response = await fetch(url, {
+            credentials: "include",
+
+            ...options,
+
+            headers: {
+                "Content-Type": "application/json",
+                ...(options.headers || {})
+            }
+        });
+
+        let result;
+
+        try {
+            result = await response.json();
+        } catch {
+            throw new Error("The server returned an invalid response.");
+        }
+
+        if (response.status === 401 || response.status === 403) {
+            throw new Error(
+                result.message || "Your administrator session has expired or access is denied."
+            );
+        }
+
+        if (!response.ok || result.success !== true) {
+            throw new Error(
+                result.message || "The request could not be completed."
+            );
+        }
+
+        return result;
+    }
+
+    // ======================================
+    // BUTTON LOADING
+    // ======================================
+
+    function setLoading(button, loading, originalText) {
+
+        if (!button) return;
+
+        button.disabled = loading;
+
+        button.textContent = loading
+            ? "Please wait..."
+            : originalText;
+    }
+
+    // ======================================
+    // LOAD MEETINGS
+    // ======================================
+
+    async function loadMeetings() {
+
+        const tbody = getElement("meetingsTableBody");
+
+        if (!tbody) return;
+
+        tbody.innerHTML = `
+            <tr>
+                <td colspan="5">Loading meetings...</td>
+            </tr>
+        `;
+
+        try {
+
+            const result = await apiRequest(API.meetings);
+
+            const meetings = result.meetings || [];
+
+            if (!meetings.length) {
+                tbody.innerHTML = `
+                    <tr>
+                        <td colspan="5">No meetings scheduled yet.</td>
+                    </tr>
+                `;
+                return;
+            }
+
+            tbody.innerHTML = meetings.map(meeting => `
+
+                <tr>
+                    <td>
+                        <strong>${escapeHTML(meeting.meeting_title)}</strong>
+                        <br>
+                        <small>${escapeHTML(meeting.meeting_type)}</small>
+                    </td>
+
+                    <td>${formatDate(meeting.meeting_date)}</td>
+
+                    <td>${formatTime(meeting.meeting_time)}</td>
+
+                    <td>${escapeHTML(meeting.meeting_venue)}</td>
+
+                    <td>
+                        <button
+                            type="button"
+                            class="meeting-delete-btn"
+                            data-delete-meeting="${escapeHTML(meeting.id)}"
+                            style="
+                                background:#a83232;
+                                color:white;
+                                border:0;
+                                border-radius:4px;
+                                padding:5px 9px;
+                                cursor:pointer;
+                                font-size:0.68rem;
+                            ">
+                            Delete
+                        </button>
+                    </td>
+                </tr>
+
+            `).join("");
+
+        } catch (error) {
+
+            tbody.innerHTML = `
+                <tr>
+                    <td colspan="5">${escapeHTML(error.message)}</td>
+                </tr>
+            `;
+        }
+    }
+
+    // ======================================
+    // SCHEDULE MEETING
+    // ======================================
+
+    async function handleScheduleMeeting(event) {
+
+        event.preventDefault();
+
+        const form = event.currentTarget;
+        const button = form.querySelector('[type="submit"]');
+
+        const originalText = "Schedule Meeting";
+
+        const data = Object.fromEntries(
+            new FormData(form).entries()
+        );
+
+        try {
+
+            setLoading(button, true, originalText);
+
+            const result = await apiRequest(API.meetings, {
+                method: "POST",
+                body: JSON.stringify(data)
+            });
+
+            form.reset();
+
+            notify(
+                result.message || "Meeting successfully scheduled."
+            );
+
+            await loadMeetings();
+
+        } catch (error) {
+
+            notify(error.message, "error");
+
+        } finally {
+
+            setLoading(button, false, originalText);
+        }
+    }
+
+    // ======================================
+    // DELETE MEETING
+    // ======================================
+
+    async function deleteMeeting(id) {
+
+        if (!confirm("Are you sure you want to delete this meeting?")) {
+            return;
+        }
+
+        try {
+
+            const result = await apiRequest(
+                `${API.meetings}/${encodeURIComponent(id)}`,
+                {
+                    method: "DELETE"
+                }
+            );
+
+            notify(result.message || "Meeting deleted successfully.");
+
+            await loadMeetings();
+
+        } catch (error) {
+
+            notify(error.message, "error");
+        }
+    }
+
+    // ======================================
+    // LOAD ASSIGNMENTS
+    // ======================================
+
+    async function loadAssignments() {
+
+        const tbody = getElement("assignmentsTableBody");
+
+        if (!tbody) return;
+
+        tbody.innerHTML = `
+            <tr>
+                <td colspan="8">Loading assignments...</td>
+            </tr>
+        `;
+
+        try {
+
+            const result = await apiRequest(API.assignments);
+
+            const assignments = result.assignments || [];
+
+            if (!assignments.length) {
+
+                tbody.innerHTML = `
+                    <tr>
+                        <td colspan="8">No assignments created yet.</td>
+                    </tr>
+                `;
+
+                return;
+            }
+
+            tbody.innerHTML = assignments.map(assignment => {
+
+                const status = String(
+                    assignment.status || "pending"
+                ).toLowerCase();
+
+                const allowedStatuses = [
+                    "pending",
+                    "in_progress",
+                    "completed",
+                    "overdue",
+                    "cancelled"
+                ];
+
+                const currentStatus = allowedStatuses.includes(status)
+                    ? status
+                    : "pending";
+
+                return `
+
+                <tr>
+
+                    <td>
+                        <strong>${escapeHTML(assignment.assignment_title)}</strong>
+                        <br>
+                        <small>${escapeHTML(assignment.assignment_type)}</small>
+                    </td>
+
+                    <td>${escapeHTML(assignment.assigned_position)}</td>
+
+                    <td>${formatDate(assignment.assignment_date)}</td>
+
+                    <td>${formatTime(assignment.assignment_time)}</td>
+
+                    <td>${escapeHTML(assignment.assignment_venue)}</td>
+
+                    <td>${escapeHTML(assignment.priority)}</td>
+
+                    <td>
+                        <select
+                            class="assignment-status-select"
+                            data-assignment-status="${escapeHTML(assignment.id)}"
+                            aria-label="Update assignment status"
+                            style="
+                                font-size:0.68rem;
+                                padding:4px;
+                                border:1px solid #ccc;
+                                border-radius:4px;
+                                max-width:115px;
+                            ">
+
+                            <option value="pending"
+                                ${currentStatus === "pending" ? "selected" : ""}>
+                                Pending
+                            </option>
+
+                            <option value="in_progress"
+                                ${currentStatus === "in_progress" ? "selected" : ""}>
+                                In Progress
+                            </option>
+
+                            <option value="completed"
+                                ${currentStatus === "completed" ? "selected" : ""}>
+                                Completed
+                            </option>
+
+                            <option value="overdue"
+                                ${currentStatus === "overdue" ? "selected" : ""}>
+                                Overdue
+                            </option>
+
+                            <option value="cancelled"
+                                ${currentStatus === "cancelled" ? "selected" : ""}>
+                                Cancelled
+                            </option>
+
+                        </select>
+                    </td>
+
+                    <td>
+                        <button
+                            type="button"
+                            data-delete-assignment="${escapeHTML(assignment.id)}"
+                            style="
+                                background:#a83232;
+                                color:white;
+                                border:0;
+                                border-radius:4px;
+                                padding:5px 9px;
+                                cursor:pointer;
+                                font-size:0.68rem;
+                            ">
+                            Delete
+                        </button>
+                    </td>
+
+                </tr>
+
+                `;
+
+            }).join("");
+
+        } catch (error) {
+
+            tbody.innerHTML = `
+                <tr>
+                    <td colspan="8">${escapeHTML(error.message)}</td>
+                </tr>
+            `;
+        }
+    }
+
+    // ======================================
+    // ASSIGN RESPONSIBILITY
+    // ======================================
+
+    async function handleAssignResponsibility(event) {
+
+        event.preventDefault();
+
+        const form = event.currentTarget;
+        const button = form.querySelector('[type="submit"]');
+
+        const originalText = "Assign Responsibility";
+
+        const data = Object.fromEntries(
+            new FormData(form).entries()
+        );
+
+        if (
+            data.completion_deadline &&
+            data.completion_deadline < data.assignment_date
+        ) {
+            notify(
+                "Completion deadline cannot be earlier than the activity date.",
+                "error"
+            );
+            return;
+        }
+
+        try {
+
+            setLoading(button, true, originalText);
+
+            const result = await apiRequest(API.assignments, {
+                method: "POST",
+                body: JSON.stringify(data)
+            });
+
+            form.reset();
+
+            notify(
+                result.message || "Responsibility successfully assigned."
+            );
+
+            await loadAssignments();
+
+        } catch (error) {
+
+            notify(error.message, "error");
+
+        } finally {
+
+            setLoading(button, false, originalText);
+        }
+    }
+
+    // ======================================
+    // UPDATE ASSIGNMENT STATUS
+    // ======================================
+
+    async function updateAssignmentStatus(id, status, select) {
+
+        const previousStatus = select.dataset.previousStatus || "pending";
+
+        select.disabled = true;
+
+        try {
+
+            const result = await apiRequest(
+                `${API.assignments}/${encodeURIComponent(id)}/status`,
+                {
+                    method: "PATCH",
+                    body: JSON.stringify({ status })
+                }
+            );
+
+            select.dataset.previousStatus = status;
+
+            notify(
+                result.message || "Assignment status updated."
+            );
+
+        } catch (error) {
+
+            select.value = previousStatus;
+
+            notify(error.message, "error");
+
+        } finally {
+
+            select.disabled = false;
+        }
+    }
+
+    // ======================================
+    // DELETE ASSIGNMENT
+    // ======================================
+
+    async function deleteAssignment(id) {
+
+        if (!confirm("Are you sure you want to delete this assignment?")) {
+            return;
+        }
+
+        try {
+
+            const result = await apiRequest(
+                `${API.assignments}/${encodeURIComponent(id)}`,
+                {
+                    method: "DELETE"
+                }
+            );
+
+            notify(
+                result.message || "Assignment deleted successfully."
+            );
+
+            await loadAssignments();
+
+        } catch (error) {
+
+            notify(error.message, "error");
+        }
+    }
+
+    // ======================================
+    // INITIALIZE SECTION
+    // ======================================
+
+    function initialize() {
+
+        if (!section() || initialized) return;
+
+        const meetingForm = getElement("scheduleMeetingForm");
+        const assignmentForm = getElement("assignResponsibilityForm");
+
+        if (meetingForm) {
+            meetingForm.addEventListener(
+                "submit",
+                handleScheduleMeeting
+            );
+        }
+
+        if (assignmentForm) {
+            assignmentForm.addEventListener(
+                "submit",
+                handleAssignResponsibility
+            );
+        }
+
+        // Delegated table actions
+
+        section().addEventListener("click", function (event) {
+
+            const meetingButton = event.target.closest(
+                "[data-delete-meeting]"
+            );
+
+            if (meetingButton) {
+                deleteMeeting(meetingButton.dataset.deleteMeeting);
+                return;
+            }
+
+            const assignmentButton = event.target.closest(
+                "[data-delete-assignment]"
+            );
+
+            if (assignmentButton) {
+                deleteAssignment(
+                    assignmentButton.dataset.deleteAssignment
+                );
+            }
+        });
+
+        section().addEventListener("change", function (event) {
+
+            const select = event.target.closest(
+                "[data-assignment-status]"
+            );
+
+            if (!select) return;
+
+            const id = select.dataset.assignmentStatus;
+
+            updateAssignmentStatus(
+                id,
+                select.value,
+                select
+            );
+        });
+
+        initialized = true;
+
+        loadMeetings();
+        loadAssignments();
+    }
+/* ==========================================
+   PUBLIC RELOAD FUNCTIONS
+========================================== */
+
+window.initMeetingsAssignments = initialize;
+
+window.refreshMeetingsAssignments = function () {
+    loadMeetings();
+    loadAssignments();
+};
 
 
 /* ==========================================
    INITIAL LOAD
 ========================================== */
 
-loadStaffRecords();
+function initializeDashboardSections() {
+
+    // Meetings & Assignments
+    initialize();
+
+    // Staff Directory
+    if (typeof staffRefreshBtn !== "undefined" && staffRefreshBtn) {
+        staffRefreshBtn.addEventListener(
+            "click",
+            loadStaffRecords
+        );
+    }
+
+    if (typeof loadStaffRecords === "function") {
+        loadStaffRecords();
+    }
+}
+
+
+/* ==========================================
+   DOM READY
+========================================== */
+
+if (document.readyState === "loading") {
+
+    document.addEventListener(
+        "DOMContentLoaded",
+        initializeDashboardSections
+    );
+
+} else {
+
+    initializeDashboardSections();
+}
+
+})();
+    
 </script>
 </body>
 </html>
