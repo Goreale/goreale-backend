@@ -887,6 +887,8 @@ console.log(
     "GOREALE staff authentication table ready."
 );
 
+} // END createStaffTable()
+
 
 // ==========================================
 // CREATE STAFF COMMUNICATION TABLES
