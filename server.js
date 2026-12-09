@@ -2390,6 +2390,7 @@ app.post("/api/helpdesk/tickets", async (req, res) => {
     }
 });
 
+
 // ==========================================
 // REGISTER NEW STAFF
 // POST /api/admin/staff
@@ -2399,6 +2400,7 @@ app.post("/api/helpdesk/tickets", async (req, res) => {
 app.post("/api/admin/staff", requireAdmin, async (req, res) => {
 
     let client;
+    let transactionStarted = false;
 
     try {
 
@@ -2409,12 +2411,10 @@ app.post("/api/admin/staff", requireAdmin, async (req, res) => {
         // ======================================
 
         if (!fullName || !gender || !dob || !role) {
-
             return res.status(400).json({
                 success: false,
                 message: "All staff fields are required."
             });
-
         }
 
         if (
@@ -2423,42 +2423,34 @@ app.post("/api/admin/staff", requireAdmin, async (req, res) => {
             typeof dob !== "string" ||
             typeof role !== "string"
         ) {
-
             return res.status(400).json({
                 success: false,
                 message: "Invalid staff information."
             });
-
         }
 
         const cleanName = fullName.trim().replace(/\s+/g, " ");
         const cleanRole = role.trim();
 
         if (cleanName.length < 2 || cleanName.length > 150) {
-
             return res.status(400).json({
                 success: false,
                 message: "Staff name must be between 2 and 150 characters."
             });
-
         }
 
         if (!cleanRole || cleanRole.length > 100) {
-
             return res.status(400).json({
                 success: false,
                 message: "Please enter a valid staff position."
             });
-
         }
 
         if (!["Male", "Female", "Other"].includes(gender)) {
-
             return res.status(400).json({
                 success: false,
                 message: "Invalid gender selection."
             });
-
         }
 
         // ======================================
@@ -2466,12 +2458,10 @@ app.post("/api/admin/staff", requireAdmin, async (req, res) => {
         // ======================================
 
         if (!/^\d{4}-\d{2}-\d{2}$/.test(dob)) {
-
             return res.status(400).json({
                 success: false,
                 message: "Invalid date of birth."
             });
-
         }
 
         const birthDate = new Date(dob + "T00:00:00Z");
@@ -2481,40 +2471,36 @@ app.post("/api/admin/staff", requireAdmin, async (req, res) => {
             birthDate.toISOString().slice(0, 10) !== dob ||
             birthDate.getTime() > Date.now()
         ) {
-
             return res.status(400).json({
                 success: false,
                 message: "Please enter a valid date of birth."
             });
-
         }
 
         // ======================================
-        // DATABASE TRANSACTION
+        // CONNECT TO DATABASE
         // ======================================
 
         client = await pool.connect();
 
-        // Retry if generated Staff ID already exists.
+        // ======================================
+        // GENERATE UNIQUE STAFF CREDENTIALS
+        // ======================================
 
-        for (let attempt = 0; attempt < 10; attempt++) {
+        for (let attempt = 1; attempt <= 10; attempt++) {
 
-            const credentials = generateStaffCredentials();
-
-            const staffID = credentials.staffID;
-            const startKey = credentials.startKey;
-
-            // Hash temporary Start Key before storing.
+            const { staffID, startKey } = generateStaffCredentials();
 
             const startKeyHash = await bcrypt.hash(startKey, 12);
 
             try {
 
                 await client.query("BEGIN");
+                transactionStarted = true;
 
-                // ======================================
+                // ==================================
                 // INSERT STAFF PROFILE
-                // ======================================
+                // ==================================
 
                 const staffResult = await client.query(
                     `
@@ -2545,9 +2531,9 @@ app.post("/api/admin/staff", requireAdmin, async (req, res) => {
                     ]
                 );
 
-                // ======================================
-                // INSERT STAFF AUTHENTICATION RECORD
-                // ======================================
+                // ==================================
+                // INSERT STAFF AUTHENTICATION
+                // ==================================
 
                 await client.query(
                     `
@@ -2577,9 +2563,98 @@ app.post("/api/admin/staff", requireAdmin, async (req, res) => {
                     ]
                 );
 
-                await client.query("COMMIT");
+                // ==================================
+                // COMMIT TRANSACTION
+                // ==================================
 
-                const staff = staffResult.rows[0];
+                await client.query("COMMIT");
+                transactionStarted = false;
+
+                // ==================================
+                // SUCCESS RESPONSE
+                // ==================================
+
+                return res.status(201).json({
+
+                    success: true,
+
+                    message: "Staff registered successfully.",
+
+                    staff: staffResult.rows[0],
+
+                    credentials: {
+                        staffID: staffID,
+                        startKey: startKey
+                    }
+
+                });
+
+            } catch (dbError) {
+
+                // ==================================
+                // ROLLBACK FAILED TRANSACTION
+                // ==================================
+
+                if (transactionStarted) {
+                    await client.query("ROLLBACK");
+                    transactionStarted = false;
+                }
+
+                // Retry duplicate Staff ID
+                if (dbError.code === "23505" && attempt < 10) {
+
+                    console.warn(
+                        "Duplicate Staff ID generated. Retrying:",
+                        staffID
+                    );
+
+                    continue;
+                }
+
+                throw dbError;
+            }
+        }
+
+        return res.status(500).json({
+            success: false,
+            message: "Unable to generate a unique Staff ID. Please try again."
+        });
+
+    } catch (error) {
+
+        console.error(
+            "STAFF REGISTRATION ERROR:",
+            error.message,
+            error.code,
+            error.constraint
+        );
+
+        if (client && transactionStarted) {
+            try {
+                await client.query("ROLLBACK");
+                transactionStarted = false;
+            } catch (rollbackError) {
+                console.error(
+                    "STAFF REGISTRATION ROLLBACK ERROR:",
+                    rollbackError.message
+                );
+            }
+        }
+
+        return res.status(500).json({
+            success: false,
+            message: "Server error during staff registration."
+        });
+
+    } finally {
+
+        if (client) {
+            client.release();
+        }
+
+    }
+
+});
 
                 // ======================================
                 // RETURN NEW STAFF CREDENTIALS
