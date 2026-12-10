@@ -973,12 +973,14 @@ console.log("GOREALE staff authentication table ready.");
 
 } // END createStaffTable()
 
+
 // ==========================================
-// CREATE STAFF COMMUNICATION TABLES
+// GOREALE STAFF COMMUNICATION TABLES
 // ==========================================
 
 async function createStaffCommunicationTables() {
 
+    // PRIVATE STAFF MESSAGES
     await pool.query(`
         CREATE TABLE IF NOT EXISTS staff_messages (
 
@@ -994,11 +996,12 @@ async function createStaffCommunicationTables() {
 
             message TEXT NOT NULL,
 
-            created_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP
+            created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
 
         );
     `);
 
+    // ORGANIZATION ANNOUNCEMENTS
     await pool.query(`
         CREATE TABLE IF NOT EXISTS staff_announcements (
 
@@ -1012,11 +1015,12 @@ async function createStaffCommunicationTables() {
                 REFERENCES goreale_staff(staff_id)
                 ON DELETE SET NULL,
 
-            created_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP
+            created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
 
         );
     `);
 
+    // INDEXES
     await pool.query(`
         CREATE INDEX IF NOT EXISTS idx_staff_messages_sender
         ON staff_messages(sender_staff_id);
@@ -1028,6 +1032,11 @@ async function createStaffCommunicationTables() {
     `);
 
     await pool.query(`
+        CREATE INDEX IF NOT EXISTS idx_staff_messages_created
+        ON staff_messages(created_at DESC);
+    `);
+
+    await pool.query(`
         CREATE INDEX IF NOT EXISTS idx_staff_announcements_created
         ON staff_announcements(created_at DESC);
     `);
@@ -1035,6 +1044,7 @@ async function createStaffCommunicationTables() {
     console.log("GOREALE staff communication tables ready.");
 
 }
+
 
 // ==========================================
 // GOREALE MEETINGS & ASSIGNMENTS TABLES
@@ -1286,34 +1296,67 @@ updated_at TIMESTAMPTZ DEFAULT NOW()
     console.log("Collaboration applications table ready.");
 }
 
+
 // ==========================================
-// HELPDESK DATABASE TABLE
+// GOREALE HELPDESK DATABASE TABLE
 // ==========================================
 
 async function createHelpdeskTable() {
+
+    // Create the complete table for new installations.
     await pool.query(`
         CREATE TABLE IF NOT EXISTS helpdesk_tickets (
+
             id BIGSERIAL PRIMARY KEY,
+
             ticket_number VARCHAR(60) UNIQUE NOT NULL,
+
             name VARCHAR(255) NOT NULL,
+
             email VARCHAR(255) NOT NULL,
+
             phone VARCHAR(60),
+
             category VARCHAR(120),
+
             subject VARCHAR(255) NOT NULL,
-            priority VARCHAR(30) DEFAULT 'normal',
+
+            priority VARCHAR(30) NOT NULL DEFAULT 'normal',
+
             description TEXT NOT NULL,
+
             status VARCHAR(40) NOT NULL DEFAULT 'pending',
+
             admin_reply TEXT,
+
+            resolution_note TEXT,
+
+            handled_by_staff_id VARCHAR(20)
+                REFERENCES goreale_staff(staff_id)
+                ON DELETE SET NULL,
+
             responded_at TIMESTAMPTZ,
-            created_at TIMESTAMPTZ DEFAULT NOW(),
-            updated_at TIMESTAMPTZ DEFAULT NOW()
-        )
+
+            created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+
+            updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+        );
     `);
 
-    // Safely upgrade an existing Helpdesk table.
+    // Safely upgrade existing tables.
     await pool.query(`
         ALTER TABLE helpdesk_tickets
         ADD COLUMN IF NOT EXISTS admin_reply TEXT
+    `);
+
+    await pool.query(`
+        ALTER TABLE helpdesk_tickets
+        ADD COLUMN IF NOT EXISTS resolution_note TEXT
+    `);
+
+    await pool.query(`
+        ALTER TABLE helpdesk_tickets
+        ADD COLUMN IF NOT EXISTS handled_by_staff_id VARCHAR(20)
     `);
 
     await pool.query(`
@@ -1326,6 +1369,26 @@ async function createHelpdeskTable() {
         ADD COLUMN IF NOT EXISTS updated_at TIMESTAMPTZ DEFAULT NOW()
     `);
 
+    // Add the staff foreign key if it does not already exist.
+    await pool.query(`
+        DO $$
+        BEGIN
+            IF NOT EXISTS (
+                SELECT 1
+                FROM pg_constraint
+                WHERE conname = 'fk_helpdesk_handled_by_staff'
+            ) THEN
+                ALTER TABLE helpdesk_tickets
+                ADD CONSTRAINT fk_helpdesk_handled_by_staff
+                FOREIGN KEY (handled_by_staff_id)
+                REFERENCES goreale_staff(staff_id)
+                ON DELETE SET NULL;
+            END IF;
+        END
+        $$;
+    `);
+
+    // Indexes for faster ticket retrieval.
     await pool.query(`
         CREATE INDEX IF NOT EXISTS idx_helpdesk_ticket_created
         ON helpdesk_tickets(created_at DESC)
@@ -1336,8 +1399,14 @@ async function createHelpdeskTable() {
         ON helpdesk_tickets(status)
     `);
 
-    console.log("Helpdesk tickets table ready.");
+    await pool.query(`
+        CREATE INDEX IF NOT EXISTS idx_helpdesk_ticket_handler
+        ON helpdesk_tickets(handled_by_staff_id)
+    `);
+
+    console.log("Goreale Helpdesk database table ready.");
 }
+
 // ======================================
 // 3. GOREALE SERIAL IDENTIFIER SYSTEM
 // ======================================
@@ -3964,786 +4033,9 @@ app.get("/api/staff/me", requireStaff, async (req, res) => {
 });
 
 
-// ==========================================
-// STAFF: GET SCHEDULED MEETINGS
-// GET /api/staff/meetings
-// ==========================================
 
-app.get(
-    "/api/staff/meetings",
-    requireStaff,
-    async (req, res) => {
 
-        try {
 
-            const result = await pool.query(`
-                SELECT
-                    id,
-                    meeting_title,
-                    meeting_type,
-                    meeting_date,
-                    meeting_time,
-                    meeting_venue,
-                    description,
-                    status,
-                    created_at
-
-                FROM goreale_meetings
-
-                WHERE status = 'scheduled'
-
-                ORDER BY
-                    meeting_date ASC,
-                    meeting_time ASC
-            `);
-
-            return res.json({
-
-                success: true,
-                meetings: result.rows
-
-            });
-
-        } catch (error) {
-
-            console.error("STAFF GET MEETINGS ERROR:", error);
-
-            return res.status(500).json({
-                success: false,
-                message: "Unable to retrieve scheduled meetings."
-            });
-
-        }
-
-    }
-);
-
-// ==========================================
-// STAFF: GET MY ASSIGNMENTS
-// GET /api/staff/assignments
-// ==========================================
-
-app.get(
-    "/api/staff/assignments",
-    requireStaff,
-    async (req, res) => {
-
-        try {
-
-            const staffId = req.staff.staffId;
-            const staffRole = String(req.staff.role || "").trim();
-
-            const result = await pool.query(
-                `
-                SELECT
-                    a.id,
-                    a.assignment_type,
-                    a.assignment_title,
-                    a.assigned_position,
-                    a.assigned_staff_id,
-                    a.assignment_date,
-                    a.assignment_time,
-                    a.assignment_venue,
-                    a.assignment_description,
-                    a.completion_deadline,
-                    a.priority,
-                    a.status,
-                    a.created_at,
-                    a.updated_at
-
-                FROM goreale_assignments a
-
-                WHERE
-                    a.assigned_staff_id = $1
-
-                    OR (
-                        a.assigned_staff_id IS NULL
-
-                        AND LOWER(TRIM(a.assigned_position))
-                            = LOWER(TRIM($2))
-                    )
-
-                ORDER BY
-                    CASE a.priority
-                        WHEN 'Urgent' THEN 1
-                        WHEN 'High' THEN 2
-                        ELSE 3
-                    END,
-
-                    a.assignment_date ASC,
-                    a.assignment_time ASC
-                `,
-                [staffId, staffRole]
-            );
-
-            return res.json({
-
-                success: true,
-
-                staff: {
-                    staffId: req.staff.staffId,
-                    fullName: req.staff.fullName,
-                    role: req.staff.role
-                },
-
-                count: result.rowCount,
-
-                assignments: result.rows
-
-            });
-
-        } catch (error) {
-
-            console.error("STAFF GET ASSIGNMENTS ERROR:", error);
-
-            return res.status(500).json({
-                success: false,
-                message: "Unable to retrieve your assignments."
-            });
-
-        }
-
-    }
-);
-
-// ==========================================
-// STAFF: GET ASSIGNMENT DETAILS
-// GET /api/staff/assignments/:id
-// ==========================================
-
-app.get(
-    "/api/staff/assignments/:id",
-    requireStaff,
-    async (req, res) => {
-
-        try {
-
-            const id = Number(req.params.id);
-
-            if (!Number.isSafeInteger(id) || id < 1) {
-                return res.status(400).json({
-                    success: false,
-                    message: "Invalid assignment ID."
-                });
-            }
-
-            const result = await pool.query(
-                `
-                SELECT
-                    a.*
-
-                FROM goreale_assignments a
-
-                WHERE
-                    a.id = $1
-
-                    AND (
-                        a.assigned_staff_id = $2
-
-                        OR (
-                            a.assigned_staff_id IS NULL
-
-                            AND LOWER(TRIM(a.assigned_position))
-                                = LOWER(TRIM($3))
-                        )
-                    )
-
-                LIMIT 1
-                `,
-                [
-                    id,
-                    req.staff.staffId,
-                    req.staff.role
-                ]
-            );
-
-            if (!result.rowCount) {
-
-                return res.status(404).json({
-                    success: false,
-                    message: "Assignment not found or access denied."
-                });
-
-            }
-
-            return res.json({
-
-                success: true,
-                assignment: result.rows[0]
-
-            });
-
-        } catch (error) {
-
-            console.error("STAFF ASSIGNMENT DETAILS ERROR:", error);
-
-            return res.status(500).json({
-                success: false,
-                message: "Unable to retrieve assignment details."
-            });
-
-        }
-
-    }
-);
-
-// ==========================================
-// STAFF: UPDATE ASSIGNMENT STATUS
-// PATCH /api/staff/assignments/:id/status
-// ==========================================
-
-app.patch(
-    "/api/staff/assignments/:id/status",
-    requireStaff,
-    async (req, res) => {
-
-        try {
-
-            const id = Number(req.params.id);
-
-            const status = String(req.body.status || "")
-                .trim()
-                .toLowerCase();
-
-            if (!Number.isSafeInteger(id) || id < 1) {
-
-                return res.status(400).json({
-                    success: false,
-                    message: "Invalid assignment ID."
-                });
-
-            }
-
-            const allowedStatuses = [
-                "pending",
-                "in_progress",
-                "completed"
-            ];
-
-            if (!allowedStatuses.includes(status)) {
-
-                return res.status(400).json({
-                    success: false,
-                    message: "Invalid assignment status."
-                });
-
-            }
-
-            const result = await pool.query(
-                `
-                UPDATE goreale_assignments
-
-                SET
-                    status = $1,
-                    updated_at = CURRENT_TIMESTAMP
-
-                WHERE
-                    id = $2
-
-                    AND (
-                        assigned_staff_id = $3
-
-                        OR (
-                            assigned_staff_id IS NULL
-
-                            AND LOWER(TRIM(assigned_position))
-                                = LOWER(TRIM($4))
-                        )
-                    )
-
-                RETURNING
-                    id,
-                    assignment_title,
-                    status,
-                    updated_at
-                `,
-                [
-                    status,
-                    id,
-                    req.staff.staffId,
-                    req.staff.role
-                ]
-            );
-
-            if (!result.rowCount) {
-
-                return res.status(404).json({
-                    success: false,
-                    message: "Assignment not found or access denied."
-                });
-
-            }
-
-            return res.json({
-
-                success: true,
-
-                message: "Assignment progress updated successfully.",
-
-                assignment: result.rows[0]
-
-            });
-
-        } catch (error) {
-
-            console.error("STAFF UPDATE ASSIGNMENT ERROR:", error);
-
-            return res.status(500).json({
-                success: false,
-                message: "Unable to update assignment progress."
-            });
-
-        }
-
-    }
-);
-
-// ==========================================
-// STAFF LOGOUT
-// POST /api/staff/logout
-// ==========================================
-
-app.post("/api/staff/logout", requireStaff, (req, res) => {
-
-    req.session.destroy(error => {
-
-        if (error) {
-
-            console.error("STAFF LOGOUT ERROR:", error);
-
-            return res.status(500).json({
-                success: false,
-                message: "Unable to log out."
-            });
-
-        }
-
-        res.clearCookie("connect.sid");
-
-        return res.json({
-            success: true,
-            message: "You have been logged out successfully."
-        });
-
-    });
-
-});
-// ==========================================
-// GET ALL HELPDESK TICKETS
-// GET /api/staff/helpdesk/tickets
-// ==========================================
-
-app.get(
-    "/api/staff/helpdesk/tickets",
-    requireCompletedStaffSetup,
-    async (req, res) => {
-
-        try {
-
-            const result = await pool.query(`
-                SELECT *
-                FROM helpdesk_tickets
-                ORDER BY created_at DESC
-            `);
-
-            return res.json({
-                success: true,
-                count: result.rowCount,
-                tickets: result.rows
-            });
-
-        } catch (error) {
-
-            console.error("STAFF FETCH TICKETS ERROR:", error);
-
-            return res.status(500).json({
-                success: false,
-                message: "Unable to retrieve helpdesk tickets."
-            });
-
-        }
-
-    }
-);
-
-
-// ==========================================
-// GET SINGLE HELPDESK TICKET
-// GET /api/staff/helpdesk/tickets/:ticketNumber
-// ==========================================
-
-app.get(
-    "/api/staff/helpdesk/tickets/:ticketNumber",
-    requireCompletedStaffSetup,
-    async (req, res) => {
-
-        try {
-
-            const { ticketNumber } = req.params;
-
-            const result = await pool.query(
-                `
-                SELECT *
-                FROM helpdesk_tickets
-                WHERE ticket_number = $1
-                LIMIT 1
-                `,
-                [ticketNumber]
-            );
-
-            if (result.rows.length === 0) {
-
-                return res.status(404).json({
-                    success: false,
-                    message: "Helpdesk ticket not found."
-                });
-
-            }
-
-            return res.json({
-                success: true,
-                ticket: result.rows[0]
-            });
-
-        } catch (error) {
-
-            console.error("STAFF TICKET DETAILS ERROR:", error);
-
-            return res.status(500).json({
-                success: false,
-                message: "Unable to retrieve ticket details."
-            });
-
-        }
-
-    }
-);
-
-
-// ==========================================
-// UPDATE / HANDLE HELPDESK TICKET
-// PATCH /api/staff/helpdesk/tickets/:ticketNumber
-// ==========================================
-
-app.patch(
-    "/api/staff/helpdesk/tickets/:ticketNumber",
-    requireCompletedStaffSetup,
-    async (req, res) => {
-
-        try {
-
-            const { ticketNumber } = req.params;
-
-            const { status, resolutionNote } = req.body;
-
-            const allowedStatuses = [
-                "pending",
-                "under_review",
-                "in_progress",
-                "resolved",
-                "rejected"
-            ];
-
-            if (!allowedStatuses.includes(status)) {
-
-                return res.status(400).json({
-                    success: false,
-                    message: "Invalid ticket status."
-                });
-
-            }
-
-            if (
-                resolutionNote !== undefined &&
-                (
-                    typeof resolutionNote !== "string" ||
-                    resolutionNote.length > 5000
-                )
-            ) {
-
-                return res.status(400).json({
-                    success: false,
-                    message: "Invalid resolution note."
-                });
-
-            }
-
-            const staffResult = await pool.query(
-                `
-                SELECT
-                    s.staff_id,
-                    s.full_name,
-                    s.status
-                FROM goreale_staff s
-                WHERE s.staff_id = $1
-                `,
-                [req.session.staffId]
-            );
-
-            if (
-                staffResult.rows.length === 0 ||
-                staffResult.rows[0].status !== "active"
-            ) {
-
-                return res.status(403).json({
-                    success: false,
-                    message: "Your staff account is inactive."
-                });
-
-            }
-
-            const staff = staffResult.rows[0];
-
-            const result = await pool.query(
-                `
-                UPDATE helpdesk_tickets
-                SET
-                    status = $1,
-
-                    handled_by_staff_id = $2,
-                    handled_by_staff_name = $3,
-
-                    resolved_by_staff_id = CASE
-                        WHEN $1 IN ('resolved', 'rejected')
-                        THEN $2
-                        ELSE resolved_by_staff_id
-                    END,
-
-                    resolved_by_staff_name = CASE
-                        WHEN $1 IN ('resolved', 'rejected')
-                        THEN $3
-                        ELSE resolved_by_staff_name
-                    END,
-
-                    resolved_at = CASE
-                        WHEN $1 IN ('resolved', 'rejected')
-                        THEN CURRENT_TIMESTAMP
-                        ELSE NULL
-                    END,
-
-                    resolution_note = $4
-
-                WHERE ticket_number = $5
-
-                RETURNING *
-                `,
-                [
-                    status,
-                    staff.staff_id,
-                    staff.full_name,
-                    resolutionNote?.trim() || null,
-                    ticketNumber
-                ]
-            );
-
-            if (result.rows.length === 0) {
-
-                return res.status(404).json({
-                    success: false,
-                    message: "Helpdesk ticket not found."
-                });
-
-            }
-
-            return res.json({
-                success: true,
-                message: "Helpdesk ticket updated successfully.",
-                ticket: result.rows[0]
-            });
-
-        } catch (error) {
-
-            console.error("STAFF UPDATE TICKET ERROR:", error);
-
-            return res.status(500).json({
-                success: false,
-                message: "Unable to update helpdesk ticket."
-            });
-
-        }
-
-    }
-);
-// ==========================================
-// GET STAFF MESSAGES
-// GET /api/staff/messages
-// ==========================================
-
-app.get(
-    "/api/staff/messages",
-    requireCompletedStaffSetup,
-    async (req, res) => {
-
-        try {
-
-            const result = await pool.query(
-                `
-                SELECT
-                    m.id,
-                    m.sender_staff_id,
-                    sender.full_name AS sender_name,
-                    m.recipient_staff_id,
-                    recipient.full_name AS recipient_name,
-                    m.message,
-                    m.created_at
-
-                FROM staff_messages m
-
-                INNER JOIN goreale_staff sender
-                    ON sender.staff_id = m.sender_staff_id
-
-                INNER JOIN goreale_staff recipient
-                    ON recipient.staff_id = m.recipient_staff_id
-
-                WHERE
-                    m.sender_staff_id = $1
-                    OR m.recipient_staff_id = $1
-
-                ORDER BY m.created_at DESC
-                `,
-                [req.session.staffId]
-            );
-
-            return res.json({
-                success: true,
-                messages: result.rows
-            });
-
-        } catch (error) {
-
-            console.error("STAFF FETCH MESSAGES ERROR:", error);
-
-            return res.status(500).json({
-                success: false,
-                message: "Unable to retrieve staff messages."
-            });
-
-        }
-
-    }
-);
-
-// ==========================================
-// SEND STAFF MESSAGE
-// POST /api/staff/messages
-// ==========================================
-
-app.post(
-    "/api/staff/messages",
-    requireCompletedStaffSetup,
-    async (req, res) => {
-
-        try {
-
-            const { recipientStaffId, message } = req.body;
-
-            if (
-                typeof recipientStaffId !== "string" ||
-                typeof message !== "string"
-            ) {
-
-                return res.status(400).json({
-                    success: false,
-                    message: "Recipient and message are required."
-                });
-
-            }
-
-            const cleanMessage = message.trim();
-
-            if (!cleanMessage || cleanMessage.length > 5000) {
-
-                return res.status(400).json({
-                    success: false,
-                    message: "Message must contain between 1 and 5000 characters."
-                });
-
-            }
-
-            if (recipientStaffId === req.session.staffId) {
-
-                return res.status(400).json({
-                    success: false,
-                    message: "You cannot send a message to yourself."
-                });
-
-            }
-
-            const recipient = await pool.query(
-                `
-                SELECT staff_id
-                FROM goreale_staff
-                WHERE staff_id = $1
-                  AND status = 'active'
-                `,
-                [recipientStaffId]
-            );
-
-            if (recipient.rows.length === 0) {
-
-                return res.status(404).json({
-                    success: false,
-                    message: "Recipient not found or inactive."
-                });
-
-            }
-
-            const sender = await pool.query(
-                `
-                SELECT staff_id
-                FROM goreale_staff
-                WHERE staff_id = $1
-                  AND status = 'active'
-                `,
-                [req.session.staffId]
-            );
-
-            if (sender.rows.length === 0) {
-
-                return res.status(403).json({
-                    success: false,
-                    message: "Your staff account is inactive."
-                });
-
-            }
-
-            const result = await pool.query(
-                `
-                INSERT INTO staff_messages
-                (
-                    sender_staff_id,
-                    recipient_staff_id,
-                    message
-                )
-                VALUES ($1, $2, $3)
-                RETURNING *
-                `,
-                [
-                    req.session.staffId,
-                    recipientStaffId,
-                    cleanMessage
-                ]
-            );
-
-            return res.status(201).json({
-                success: true,
-                message: "Staff message sent successfully.",
-                data: result.rows[0]
-            });
-
-        } catch (error) {
-
-            console.error("STAFF SEND MESSAGE ERROR:", error);
-
-            return res.status(500).json({
-                success: false,
-                message: "Unable to send staff message."
-            });
-
-        }
-
-    }
-);
 
 // ==========================================
 // GOREALE STAFF LOGIN
@@ -5493,17 +4785,42 @@ app.post("/api/staff/setup-pin", async (req, res) => {
 
 });
 
-// ==========================================
-// GET LOGGED-IN STAFF PROFILE
-// GET /api/staff/me
-// ==========================================
+
+ // =====================================================
+ // GOREALE STAFF PROFILE
+ // GET /api/staff/me
+ //
+ // DATABASE:
+ // goreale_staff
+ // goreale_staff_auth
+ // =====================================================
 
 app.get("/api/staff/me", requireStaff, async (req, res) => {
 
     try {
 
+        // ======================================
+        // GET AUTHENTICATED STAFF ID
+        // ======================================
+
+        const staffId = req.session.staffId;
+
+        if (!staffId) {
+
+            return res.status(401).json({
+                success: false,
+                message: "Staff authentication required."
+            });
+
+        }
+
+        // ======================================
+        // FETCH STAFF PROFILE FROM DATABASE
+        // ======================================
+
         const result = await pool.query(`
             SELECT
+
                 s.staff_id,
                 s.full_name,
                 s.gender,
@@ -5511,41 +4828,99 @@ app.get("/api/staff/me", requireStaff, async (req, res) => {
                 s.role,
                 s.status,
                 s.created_at,
+                s.deregistered_at,
+
                 a.must_change_pin
 
-            FROM goreale_staff s
+            FROM goreale_staff AS s
 
-            INNER JOIN goreale_staff_auth a
+            INNER JOIN goreale_staff_auth AS a
                 ON a.staff_id = s.staff_id
 
             WHERE s.staff_id = $1
-        `, [req.session.staffId]);
 
-        if (!result.rowCount) {
+            LIMIT 1
+        `, [staffId]);
+
+        // ======================================
+        // CHECK PROFILE EXISTENCE
+        // ======================================
+
+        if (result.rows.length === 0) {
+
             return res.status(404).json({
                 success: false,
                 message: "Staff profile not found."
             });
+
         }
 
         const staff = result.rows[0];
 
-        return res.json({
+        // ======================================
+        // CHECK STAFF ACCOUNT STATUS
+        // ======================================
+
+        if (staff.status !== "active") {
+
+            return res.status(403).json({
+                success: false,
+                message: "Your staff account is not active."
+            });
+
+        }
+
+        // ======================================
+        // RETURN STAFF PROFILE
+        // ======================================
+
+        return res.status(200).json({
+
             success: true,
-            staff,
+
+            staff: {
+
+                staff_id: staff.staff_id,
+
+                full_name: staff.full_name,
+
+                gender: staff.gender,
+
+                dob: staff.dob,
+
+                role: staff.role,
+
+                status: staff.status,
+
+                created_at: staff.created_at,
+
+                deregistered_at: staff.deregistered_at
+
+            },
+
             mustChangePin: staff.must_change_pin
+
         });
 
     } catch (error) {
 
-        console.error("STAFF PROFILE ERROR:", error);
+        console.error(
+            "GOREALE STAFF PROFILE ERROR:",
+            error
+        );
 
         return res.status(500).json({
+
             success: false,
+
             message: "Unable to load staff profile."
+
         });
+
     }
+
 });
+
 // ==========================================
 // STAFF LOGOUT
 // POST /api/staff/logout
@@ -5573,10 +4948,685 @@ app.post("/api/staff/logout", requireStaff, (req, res) => {
 
     });
 });
+
+
+// =====================================================
+// CHANGE STAFF PIN
+// POST /api/staff/change-pin
+// =====================================================
+
+app.post(
+    "/api/staff/change-pin",
+    requireStaff,
+    async (req, res) => {
+
+        try {
+
+            const staffId = req.session?.staffId;
+
+            const {
+                currentPin,
+                newPin,
+                confirmPin
+            } = req.body || {};
+
+            // -----------------------------------------
+            // VALIDATE SESSION
+            // -----------------------------------------
+
+            if (!staffId) {
+                return res.status(401).json({
+                    success: false,
+                    message: "Your session has expired. Please log in again."
+                });
+            }
+
+            // -----------------------------------------
+            // VALIDATE PIN INPUTS
+            // -----------------------------------------
+
+            if (
+                typeof currentPin !== "string" ||
+                typeof newPin !== "string" ||
+                typeof confirmPin !== "string"
+            ) {
+                return res.status(400).json({
+                    success: false,
+                    message: "Please provide all PIN fields."
+                });
+            }
+
+            if (
+                !/^[0-9]{6}$/.test(currentPin) ||
+                !/^[0-9]{6}$/.test(newPin) ||
+                !/^[0-9]{6}$/.test(confirmPin)
+            ) {
+                return res.status(400).json({
+                    success: false,
+                    message: "All PINs must contain exactly six digits."
+                });
+            }
+
+            if (newPin !== confirmPin) {
+                return res.status(400).json({
+                    success: false,
+                    message: "The new PINs do not match."
+                });
+            }
+
+            if (currentPin === newPin) {
+                return res.status(400).json({
+                    success: false,
+                    message: "Your new PIN must be different from your current PIN."
+                });
+            }
+
+            // -----------------------------------------
+            // FETCH STAFF ACCOUNT AND AUTH RECORD
+            // -----------------------------------------
+
+            const accountResult = await pool.query(
+                `
+                SELECT
+                    s.staff_id,
+                    s.status,
+                    a.pin_hash,
+                    a.must_change_pin
+
+                FROM goreale_staff s
+
+                INNER JOIN goreale_staff_auth a
+                    ON a.staff_id = s.staff_id
+
+                WHERE s.staff_id = $1
+
+                LIMIT 1
+                `,
+                [staffId]
+            );
+
+            if (accountResult.rows.length === 0) {
+                return res.status(404).json({
+                    success: false,
+                    message: "Staff authentication account was not found."
+                });
+            }
+
+            const account = accountResult.rows[0];
+
+            // -----------------------------------------
+            // CHECK STAFF ACCOUNT STATUS
+            // -----------------------------------------
+
+            if (
+                String(account.status).toLowerCase() !== "active"
+            ) {
+                return res.status(403).json({
+                    success: false,
+                    message: "Your staff account is not active. Contact administration."
+                });
+            }
+
+            // -----------------------------------------
+            // CHECK EXISTING PIN HASH
+            // -----------------------------------------
+
+            if (!account.pin_hash) {
+                return res.status(403).json({
+                    success: false,
+                    message: "Your PIN has not been activated. Contact administration."
+                });
+            }
+
+            // -----------------------------------------
+            // VERIFY CURRENT PIN
+            // -----------------------------------------
+
+            const pinMatches = await bcrypt.compare(
+                currentPin,
+                account.pin_hash
+            );
+
+            if (!pinMatches) {
+                return res.status(400).json({
+                    success: false,
+                    message: "Your current PIN is incorrect."
+                });
+            }
+
+            // -----------------------------------------
+            // HASH NEW PIN
+            // -----------------------------------------
+
+            const newPinHash = await bcrypt.hash(newPin, 12);
+
+            // -----------------------------------------
+            // UPDATE STAFF AUTHENTICATION RECORD
+            // -----------------------------------------
+
+            const updateResult = await pool.query(
+                `
+                UPDATE goreale_staff_auth
+
+                SET
+                    pin_hash = $1,
+                    must_change_pin = FALSE,
+                    failed_attempts = 0,
+                    locked_until = NULL,
+                    updated_at = CURRENT_TIMESTAMP
+
+                WHERE staff_id = $2
+
+                RETURNING staff_id, must_change_pin
+                `,
+                [
+                    newPinHash,
+                    staffId
+                ]
+            );
+
+            if (updateResult.rowCount !== 1) {
+                return res.status(500).json({
+                    success: false,
+                    message: "Unable to update your PIN. Please try again."
+                });
+            }
+
+            // -----------------------------------------
+            // SUCCESS
+            // -----------------------------------------
+
+            return res.status(200).json({
+                success: true,
+                message: "Your PIN has been changed successfully.",
+                mustChangePin: false
+            });
+
+        } catch (error) {
+
+            console.error(
+                "STAFF PIN CHANGE ERROR:",
+                error
+            );
+
+            return res.status(500).json({
+                success: false,
+                message: "A server error occurred while changing your PIN."
+            });
+
+        }
+
+    }
+);
+
+// =====================================================
+// GOREALE STAFF COMMUNICATION API
+// =====================================================
+
+
+// =====================================================
+// 1. GET STAFF PRIVATE MESSAGES
+// GET /api/staff/communication/messages
+// =====================================================
+
+app.get(
+    "/api/staff/communication/messages",
+    requireStaff,
+    async (req, res) => {
+
+        try {
+
+            const staffId = req.session.staffId;
+
+            if (!staffId) {
+                return res.status(401).json({
+                    success: false,
+                    message: "Staff authentication required."
+                });
+            }
+
+            const result = await pool.query(`
+                SELECT
+                    m.id,
+                    m.sender_staff_id,
+                    m.recipient_staff_id,
+                    m.message,
+                    m.created_at,
+
+                    sender.full_name AS sender_name,
+
+                    recipient.full_name AS recipient_name
+
+                FROM staff_messages m
+
+                INNER JOIN goreale_staff sender
+                    ON sender.staff_id = m.sender_staff_id
+
+                INNER JOIN goreale_staff recipient
+                    ON recipient.staff_id = m.recipient_staff_id
+
+                WHERE
+                    m.sender_staff_id = $1
+                    OR
+                    m.recipient_staff_id = $1
+
+                ORDER BY m.created_at DESC
+
+                LIMIT 200
+
+            `, [staffId]);
+
+            return res.status(200).json({
+                success: true,
+                total: result.rowCount,
+                messages: result.rows
+            });
+
+        } catch (error) {
+
+            console.error("STAFF MESSAGES ERROR:", error);
+
+            return res.status(500).json({
+                success: false,
+                message: "Unable to load staff messages."
+            });
+
+        }
+
+    }
+);
+
+
+// =====================================================
+// 2. SEND PRIVATE STAFF MESSAGE
+// POST /api/staff/communication/messages
+// =====================================================
+
+app.post(
+    "/api/staff/communication/messages",
+    requireStaff,
+    async (req, res) => {
+
+        try {
+
+            const senderStaffId = req.session.staffId;
+
+            if (!senderStaffId) {
+                return res.status(401).json({
+                    success: false,
+                    message: "Staff authentication required."
+                });
+            }
+
+            let {
+                message,
+                recipientStaffId
+            } = req.body;
+
+            // Validate message.
+            if (
+                typeof message !== "string" ||
+                !message.trim() ||
+                message.trim().length > 5000
+            ) {
+                return res.status(400).json({
+                    success: false,
+                    message: "Message must contain between 1 and 5000 characters."
+                });
+            }
+
+            // Normalize recipient Staff ID.
+            recipientStaffId = String(
+                recipientStaffId || ""
+            ).trim().toUpperCase();
+
+            if (!/^GAI[A-Z0-9]{7}$/.test(recipientStaffId)) {
+                return res.status(400).json({
+                    success: false,
+                    message: "Enter a valid recipient Staff ID."
+                });
+            }
+
+            if (recipientStaffId === senderStaffId) {
+                return res.status(400).json({
+                    success: false,
+                    message: "You cannot send a message to yourself."
+                });
+            }
+
+            // Verify sender is active.
+            const sender = await pool.query(`
+                SELECT staff_id
+                FROM goreale_staff
+                WHERE staff_id = $1
+                AND LOWER(status) = 'active'
+            `, [senderStaffId]);
+
+            if (!sender.rowCount) {
+                return res.status(403).json({
+                    success: false,
+                    message: "Your staff account is inactive."
+                });
+            }
+
+            // Verify recipient exists and is active.
+            const recipient = await pool.query(`
+                SELECT staff_id, full_name
+                FROM goreale_staff
+                WHERE staff_id = $1
+                AND LOWER(status) = 'active'
+            `, [recipientStaffId]);
+
+            if (!recipient.rowCount) {
+                return res.status(404).json({
+                    success: false,
+                    message: "Recipient staff member does not exist or is inactive."
+                });
+            }
+
+            // Save private message.
+            const result = await pool.query(`
+                INSERT INTO staff_messages (
+                    sender_staff_id,
+                    recipient_staff_id,
+                    message
+                )
+
+                VALUES ($1, $2, $3)
+
+                RETURNING
+                    id,
+                    sender_staff_id,
+                    recipient_staff_id,
+                    message,
+                    created_at
+
+            `, [
+                senderStaffId,
+                recipientStaffId,
+                message.trim()
+            ]);
+
+            return res.status(201).json({
+                success: true,
+                message: "Private message sent successfully.",
+                data: result.rows[0]
+            });
+
+        } catch (error) {
+
+            console.error("SEND STAFF MESSAGE ERROR:", error);
+
+            return res.status(500).json({
+                success: false,
+                message: "Unable to send staff message."
+            });
+
+        }
+
+    }
+);
+
+
+// =====================================================
+// 3. GET ORGANIZATION ANNOUNCEMENTS
+// GET /api/staff/communication/announcements
+// =====================================================
+
+app.get(
+    "/api/staff/communication/announcements",
+    requireStaff,
+    async (req, res) => {
+
+        try {
+
+            const staffId = req.session.staffId;
+
+            if (!staffId) {
+                return res.status(401).json({
+                    success: false,
+                    message: "Staff authentication required."
+                });
+            }
+
+            const staff = await pool.query(`
+                SELECT staff_id
+                FROM goreale_staff
+                WHERE staff_id = $1
+                AND LOWER(status) = 'active'
+            `, [staffId]);
+
+            if (!staff.rowCount) {
+                return res.status(403).json({
+                    success: false,
+                    message: "Active staff account required."
+                });
+            }
+
+            const result = await pool.query(`
+                SELECT
+                    a.id,
+                    a.title,
+                    a.message,
+                    a.created_by,
+                    a.created_at,
+
+                    COALESCE(
+                        s.full_name,
+                        'GOREALE Administration'
+                    ) AS author_name
+
+                FROM staff_announcements a
+
+                LEFT JOIN goreale_staff s
+                    ON s.staff_id = a.created_by
+
+                ORDER BY a.created_at DESC
+
+                LIMIT 100
+
+            `);
+
+            return res.status(200).json({
+                success: true,
+                total: result.rowCount,
+                announcements: result.rows
+            });
+
+        } catch (error) {
+
+            console.error("STAFF ANNOUNCEMENTS ERROR:", error);
+
+            return res.status(500).json({
+                success: false,
+                message: "Unable to load announcements."
+            });
+
+        }
+
+    }
+);
+
+
+// =====================================================
+// GOREALE STAFF ASSIGNMENTS
+// GET /api/staff/assignments
+//
+// AUTHENTICATION:
+// requireStaff
+//
+// DATABASE:
+// goreale_assignments
+// goreale_staff
+// =====================================================
+
+app.get("/api/staff/assignments", requireStaff, async (req, res) => {
+
+    try {
+
+        // ======================================
+        // GET AUTHENTICATED STAFF ID
+        // ======================================
+
+        const staffId = req.session.staffId;
+
+        if (!staffId) {
+            return res.status(401).json({
+                success: false,
+                message: "Staff authentication required."
+            });
+        }
+
+        // ======================================
+        // VERIFY STAFF ACCOUNT IS ACTIVE
+        // ======================================
+
+        const staffResult = await pool.query(`
+            SELECT staff_id, role, status
+            FROM goreale_staff
+            WHERE staff_id = $1
+        `, [staffId]);
+
+        if (!staffResult.rowCount) {
+            return res.status(404).json({
+                success: false,
+                message: "Staff account not found."
+            });
+        }
+
+        const staff = staffResult.rows[0];
+
+        if (String(staff.status).toLowerCase() !== "active") {
+            return res.status(403).json({
+                success: false,
+                message: "Your staff account is not active."
+            });
+        }
+
+        // ======================================
+        // LOAD ASSIGNMENTS FOR THIS STAFF MEMBER
+        // ======================================
+
+        const result = await pool.query(`
+            SELECT
+                id,
+                assignment_type,
+                assignment_title,
+                assigned_position,
+                assigned_staff_id,
+                assignment_date,
+                assignment_time,
+                assignment_venue,
+                assignment_description,
+                completion_deadline,
+                priority,
+                status,
+                assigned_by,
+                created_at,
+                updated_at
+
+            FROM goreale_assignments
+
+            WHERE assigned_staff_id = $1
+
+            ORDER BY
+                assignment_date ASC,
+                assignment_time ASC,
+                created_at DESC
+        `, [staffId]);
+
+        // ======================================
+        // RETURN ASSIGNMENTS
+        // ======================================
+
+        return res.status(200).json({
+            success: true,
+            staffId: staffId,
+            total: result.rowCount,
+            assignments: result.rows
+        });
+
+    } catch (error) {
+
+        console.error("STAFF ASSIGNMENTS ERROR:", error);
+
+        return res.status(500).json({
+            success: false,
+            message: "Unable to load your assignments."
+        });
+
+    }
+
+});
 // ==========================================
-// GET STAFF HELPDESK TICKETS
-// GET /api/staff/helpdesk/tickets
+// STAFF: GET SCHEDULED MEETINGS
+// GET /api/staff/meetings
 // ==========================================
+
+app.get(
+    "/api/staff/meetings",
+    requireStaff,
+    async (req, res) => {
+
+        try {
+
+            const result = await pool.query(`
+                SELECT
+                    id,
+                    meeting_title,
+                    meeting_type,
+                    meeting_date,
+                    meeting_time,
+                    meeting_venue,
+                    description,
+                    status,
+                    created_at
+
+                FROM goreale_meetings
+
+                WHERE status = 'scheduled'
+
+                ORDER BY
+                    meeting_date ASC,
+                    meeting_time ASC
+            `);
+
+            return res.json({
+
+                success: true,
+                meetings: result.rows
+
+            });
+
+        } catch (error) {
+
+            console.error("STAFF GET MEETINGS ERROR:", error);
+
+            return res.status(500).json({
+                success: false,
+                message: "Unable to retrieve scheduled meetings."
+            });
+
+        }
+
+    }
+);
+
+// =====================================================
+// GOREALE STAFF HELPDESK API
+//
+// GET   /api/staff/helpdesk/tickets
+// GET   /api/staff/helpdesk/tickets/:ticketNumber
+// PATCH /api/staff/helpdesk/tickets/:ticketNumber
+//
+// AUTHENTICATION: requireStaff
+// DATABASE: helpdesk_tickets
+// =====================================================
+
+
+// =====================================================
+// 1. GET ALL HELPDESK TICKETS
+// =====================================================
 
 app.get(
     "/api/staff/helpdesk/tickets",
@@ -5585,61 +5635,41 @@ app.get(
 
         try {
 
-            const result = await pool.query(`
-                SELECT
-                    ticket_number,
-                    name,
-                    email,
-                    phone,
-                    category,
-                    subject,
-                    priority,
-                    description,
-                    status,
-                    resolution_note,
-                    handled_by_staff_id,
-                    created_at,
-                    updated_at
+            const staffId = req.session.staffId;
 
-                FROM helpdesk_tickets
+            if (!staffId) {
+                return res.status(401).json({
+                    success: false,
+                    message: "Staff authentication required."
+                });
+            }
 
-                ORDER BY created_at DESC
+            const staffCheck = await pool.query(`
+                SELECT staff_id, full_name, status
+                FROM goreale_staff
+                WHERE staff_id = $1
+            `, [staffId]);
 
-                LIMIT 200
-            `);
+            if (!staffCheck.rowCount) {
+                return res.status(401).json({
+                    success: false,
+                    message: "Staff account not found."
+                });
+            }
 
-            return res.json({
-                success: true,
-                tickets: result.rows
-            });
-
-        } catch (error) {
-
-            console.error("STAFF TICKETS ERROR:", error);
-
-            return res.status(500).json({
-                success: false,
-                message: "Unable to load helpdesk tickets."
-            });
-        }
-    }
-);
-// ==========================================
-// GET SINGLE HELPDESK TICKET
-// GET /api/staff/helpdesk/tickets/:ticketNumber
-// ==========================================
-
-app.get(
-    "/api/staff/helpdesk/tickets/:ticketNumber",
-    requireStaff,
-    async (req, res) => {
-
-        try {
-
-            const { ticketNumber } = req.params;
+            if (
+                String(staffCheck.rows[0].status).toLowerCase()
+                !== "active"
+            ) {
+                return res.status(403).json({
+                    success: false,
+                    message: "Your staff account is inactive."
+                });
+            }
 
             const result = await pool.query(`
                 SELECT
+                    t.id,
                     t.ticket_number,
                     t.name,
                     t.email,
@@ -5649,10 +5679,93 @@ app.get(
                     t.priority,
                     t.description,
                     t.status,
+                    t.admin_reply,
                     t.resolution_note,
                     t.handled_by_staff_id,
+                    t.responded_at,
                     t.created_at,
                     t.updated_at,
+
+                    s.full_name AS handled_by_name
+
+                FROM helpdesk_tickets t
+
+                LEFT JOIN goreale_staff s
+                    ON s.staff_id = t.handled_by_staff_id
+
+                ORDER BY
+                    CASE
+                        WHEN LOWER(t.status) IN ('pending', 'under_review')
+                        THEN 0
+                        ELSE 1
+                    END,
+                    t.created_at DESC
+
+                LIMIT 200
+            `);
+
+            return res.status(200).json({
+                success: true,
+                total: result.rowCount,
+                tickets: result.rows
+            });
+
+        } catch (error) {
+
+            console.error("STAFF TICKET LIST ERROR:", error);
+
+            return res.status(500).json({
+                success: false,
+                message: "Unable to load helpdesk tickets."
+            });
+
+        }
+
+    }
+);
+
+
+// =====================================================
+// 2. GET SINGLE HELPDESK TICKET
+// =====================================================
+
+app.get(
+    "/api/staff/helpdesk/tickets/:ticketNumber",
+    requireStaff,
+    async (req, res) => {
+
+        try {
+
+            const staffId = req.session.staffId;
+
+            if (!staffId) {
+                return res.status(401).json({
+                    success: false,
+                    message: "Staff authentication required."
+                });
+            }
+
+            const { ticketNumber } = req.params;
+
+            const result = await pool.query(`
+                SELECT
+                    t.id,
+                    t.ticket_number,
+                    t.name,
+                    t.email,
+                    t.phone,
+                    t.category,
+                    t.subject,
+                    t.priority,
+                    t.description,
+                    t.status,
+                    t.admin_reply,
+                    t.resolution_note,
+                    t.handled_by_staff_id,
+                    t.responded_at,
+                    t.created_at,
+                    t.updated_at,
+
                     s.full_name AS handled_by_name
 
                 FROM helpdesk_tickets t
@@ -5672,26 +5785,29 @@ app.get(
                 });
             }
 
-            return res.json({
+            return res.status(200).json({
                 success: true,
                 ticket: result.rows[0]
             });
 
         } catch (error) {
 
-            console.error("SINGLE TICKET ERROR:", error);
+            console.error("SINGLE STAFF TICKET ERROR:", error);
 
             return res.status(500).json({
                 success: false,
                 message: "Unable to retrieve ticket details."
             });
+
         }
+
     }
 );
-// ==========================================
-// UPDATE HELPDESK TICKET
-// PATCH /api/staff/helpdesk/tickets/:ticketNumber
-// ==========================================
+
+
+// =====================================================
+// 3. UPDATE HELPDESK TICKET
+// =====================================================
 
 app.patch(
     "/api/staff/helpdesk/tickets/:ticketNumber",
@@ -5699,6 +5815,15 @@ app.patch(
     async (req, res) => {
 
         try {
+
+            const staffId = req.session.staffId;
+
+            if (!staffId) {
+                return res.status(401).json({
+                    success: false,
+                    message: "Staff authentication required."
+                });
+            }
 
             const { ticketNumber } = req.params;
 
@@ -5712,7 +5837,10 @@ app.patch(
                 "rejected"
             ];
 
-            if (!allowedStatuses.includes(status)) {
+            if (
+                typeof status !== "string" ||
+                !allowedStatuses.includes(status)
+            ) {
                 return res.status(400).json({
                     success: false,
                     message: "Invalid ticket status."
@@ -5721,11 +5849,28 @@ app.patch(
 
             if (
                 typeof resolutionNote !== "string" ||
-                resolutionNote.length > 10000
+                resolutionNote.trim().length > 10000
             ) {
                 return res.status(400).json({
                     success: false,
                     message: "Invalid handling notes."
+                });
+            }
+
+            // Verify the staff account is active.
+            const staffCheck = await pool.query(`
+                SELECT staff_id, status
+                FROM goreale_staff
+                WHERE staff_id = $1
+            `, [staffId]);
+
+            if (
+                !staffCheck.rowCount ||
+                String(staffCheck.rows[0].status).toLowerCase() !== "active"
+            ) {
+                return res.status(403).json({
+                    success: false,
+                    message: "Active staff authentication required."
                 });
             }
 
@@ -5736,20 +5881,27 @@ app.patch(
                     status = $1,
                     resolution_note = $2,
                     handled_by_staff_id = $3,
-                    updated_at = NOW()
+                    updated_at = NOW(),
+
+                    responded_at = CASE
+                        WHEN $1 = 'resolved' THEN NOW()
+                        ELSE responded_at
+                    END
 
                 WHERE ticket_number = $4
 
                 RETURNING
+                    id,
                     ticket_number,
                     status,
                     resolution_note,
                     handled_by_staff_id,
+                    responded_at,
                     updated_at
             `, [
                 status,
                 resolutionNote.trim(),
-                req.session.staffId,
+                staffId,
                 ticketNumber
             ]);
 
@@ -5760,226 +5912,28 @@ app.patch(
                 });
             }
 
-            return res.json({
+            const updatedTicket = result.rows[0];
+
+            return res.status(200).json({
                 success: true,
                 message: "Helpdesk ticket updated successfully.",
-                ticket: result.rows[0]
+                ticket: updatedTicket
             });
 
         } catch (error) {
 
-            console.error("TICKET UPDATE ERROR:", error);
+            console.error("STAFF TICKET UPDATE ERROR:", error);
 
             return res.status(500).json({
                 success: false,
                 message: "Unable to update helpdesk ticket."
             });
-        }
-    }
-);
-// ==========================================
-// GET STAFF MESSAGES
-// GET /api/staff/messages
-// ==========================================
-
-app.get(
-    "/api/staff/messages",
-    requireStaff,
-    async (req, res) => {
-
-        try {
-
-            const staffId = req.session.staffId;
-
-            const result = await pool.query(`
-                SELECT
-                    m.id,
-                    m.sender_staff_id,
-                    m.recipient_staff_id,
-                    m.message,
-                    m.created_at,
-                    m.read_at,
-                    sender.full_name AS sender_name
-
-                FROM staff_messages m
-
-                LEFT JOIN goreale_staff sender
-                    ON sender.staff_id = m.sender_staff_id
-
-                WHERE
-                    m.sender_staff_id = $1
-                    OR m.recipient_staff_id = $1
-
-                ORDER BY m.created_at DESC
-
-                LIMIT 200
-            `, [staffId]);
-
-            return res.json({
-                success: true,
-                messages: result.rows
-            });
-
-        } catch (error) {
-
-            console.error("STAFF MESSAGES ERROR:", error);
-
-            return res.status(500).json({
-                success: false,
-                message: "Unable to load staff messages."
-            });
-        }
-    }
-);
-// ==========================================
-// SEND PRIVATE STAFF MESSAGE
-// POST /api/staff/messages
-// ==========================================
-
-app.post(
-    "/api/staff/messages",
-    requireStaff,
-    async (req, res) => {
-
-        try {
-
-            const senderStaffId = req.session.staffId;
-
-            const { message, recipientStaffId } = req.body;
-
-            const recipientId = String(
-                recipientStaffId || ""
-            ).trim().toUpperCase();
-
-            const messageText = String(
-                message || ""
-            ).trim();
-
-            if (!messageText || messageText.length > 5000) {
-                return res.status(400).json({
-                    success: false,
-                    message: "Message must contain between 1 and 5,000 characters."
-                });
-            }
-
-            if (!/^GAI[A-Z1-9]{7}$/.test(recipientId)) {
-                return res.status(400).json({
-                    success: false,
-                    message: "Enter a valid recipient Staff ID."
-                });
-            }
-
-            if (recipientId === senderStaffId) {
-                return res.status(400).json({
-                    success: false,
-                    message: "You cannot send a private message to yourself."
-                });
-            }
-
-            const recipient = await pool.query(`
-                SELECT staff_id
-
-                FROM goreale_staff
-
-                WHERE staff_id = $1
-                  AND status = 'active'
-                  AND deregistered_at IS NULL
-
-                LIMIT 1
-            `, [recipientId]);
-
-            if (!recipient.rowCount) {
-                return res.status(404).json({
-                    success: false,
-                    message: "Recipient staff member was not found or is inactive."
-                });
-            }
-
-            const result = await pool.query(`
-                INSERT INTO staff_messages (
-                    sender_staff_id,
-                    recipient_staff_id,
-                    message
-                )
-
-                VALUES ($1, $2, $3)
-
-                RETURNING
-                    id,
-                    sender_staff_id,
-                    recipient_staff_id,
-                    message,
-                    created_at
-            `, [
-                senderStaffId,
-                recipientId,
-                messageText
-            ]);
-
-            return res.status(201).json({
-                success: true,
-                message: "Staff message sent successfully.",
-                data: result.rows[0]
-            });
-
-        } catch (error) {
-
-            console.error("SEND STAFF MESSAGE ERROR:", error);
-
-            return res.status(500).json({
-                success: false,
-                message: "Unable to send staff message."
-            });
-        }
-    }
-);
-// ==========================================
-// GET STAFF ANNOUNCEMENTS
-// GET /api/staff/announcements
-// ==========================================
-
-app.get(
-    "/api/staff/announcements",
-    requireCompletedStaffSetup,
-    async (req, res) => {
-
-        try {
-
-            const result = await pool.query(`
-                SELECT
-                    a.id,
-                    a.title,
-                    a.message,
-                    a.created_by,
-                    s.full_name AS author_name,
-                    a.created_at
-
-                FROM staff_announcements a
-
-                LEFT JOIN goreale_staff s
-                    ON s.staff_id = a.created_by
-
-                ORDER BY a.created_at DESC
-            `);
-
-            return res.json({
-                success: true,
-                announcements: result.rows
-            });
-
-        } catch (error) {
-
-            console.error("STAFF ANNOUNCEMENTS ERROR:", error);
-
-            return res.status(500).json({
-                success: false,
-                message: "Unable to retrieve announcements."
-            });
 
         }
 
     }
 );
+
 // ======================================
 // TRACK SUPPORT TICKET
 // ======================================
@@ -6263,5 +6217,6 @@ async function startServer() {
 }
 
 startServer();
+
 
 
