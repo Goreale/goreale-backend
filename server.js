@@ -1216,7 +1216,49 @@ await pool.query(`
     console.log(
         "GOREALE meetings and assignments tables ready."
     );
+// ==========================================
+// ASSIGNMENT DATABASE COMPATIBILITY
+// ==========================================
 
+await pool.query(`
+    ALTER TABLE goreale_assignments
+
+    ADD COLUMN IF NOT EXISTS assigned_by
+        VARCHAR(100),
+
+    ADD COLUMN IF NOT EXISTS assigned_staff_id
+        VARCHAR(20),
+
+    ADD COLUMN IF NOT EXISTS completion_deadline
+        DATE,
+
+    ADD COLUMN IF NOT EXISTS priority
+        VARCHAR(20) NOT NULL DEFAULT 'Normal',
+
+    ADD COLUMN IF NOT EXISTS status
+        VARCHAR(30) NOT NULL DEFAULT 'pending',
+
+    ADD COLUMN IF NOT EXISTS updated_at
+        TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP;
+`);
+
+await pool.query(`
+    CREATE INDEX IF NOT EXISTS
+    idx_assignments_staff_position
+    ON goreale_assignments(
+        assigned_staff_id,
+        LOWER(assigned_position)
+    );
+`);
+
+await pool.query(`
+    CREATE INDEX IF NOT EXISTS
+    idx_assignments_date_status
+    ON goreale_assignments(
+        assignment_date,
+        status
+    );
+`);
 }
 
 // ======================================
@@ -5447,28 +5489,17 @@ app.get(
     }
 );
 
-
-// =====================================================
-// GOREALE STAFF ASSIGNMENTS
+// ==========================================
+// STAFF: GET MY ASSIGNMENTS
 // GET /api/staff/assignments
-//
-// AUTHENTICATION:
-// requireStaff
-//
-// DATABASE:
-// goreale_assignments
-// goreale_staff
-// =====================================================
+// ==========================================
 
 app.get("/api/staff/assignments", requireStaff, async (req, res) => {
-
     try {
-
-        // ======================================
-        // GET AUTHENTICATED STAFF ID
-        // ======================================
-
-        const staffId = req.session.staffId;
+        const staffId = req.staff?.staffId || req.session?.staffId;
+        const staffRole = String(
+            req.staff?.role || req.session?.staffRole || ""
+        ).trim();
 
         if (!staffId) {
             return res.status(401).json({
@@ -5477,87 +5508,183 @@ app.get("/api/staff/assignments", requireStaff, async (req, res) => {
             });
         }
 
-        // ======================================
-        // VERIFY STAFF ACCOUNT IS ACTIVE
-        // ======================================
-
-        const staffResult = await pool.query(`
-            SELECT staff_id, role, status
-            FROM goreale_staff
-            WHERE staff_id = $1
-        `, [staffId]);
-
-        if (!staffResult.rowCount) {
-            return res.status(404).json({
-                success: false,
-                message: "Staff account not found."
-            });
-        }
-
-        const staff = staffResult.rows[0];
-
-        if (String(staff.status).toLowerCase() !== "active") {
-            return res.status(403).json({
-                success: false,
-                message: "Your staff account is not active."
-            });
-        }
-
-        // ======================================
-        // LOAD ASSIGNMENTS FOR THIS STAFF MEMBER
-        // ======================================
-
         const result = await pool.query(`
             SELECT
-                id,
-                assignment_type,
-                assignment_title,
-                assigned_position,
-                assigned_staff_id,
-                assignment_date,
-                assignment_time,
-                assignment_venue,
-                assignment_description,
-                completion_deadline,
-                priority,
-                status,
-                assigned_by,
-                created_at,
-                updated_at
+                a.id,
+                a.assignment_type,
+                a.assignment_title,
+                a.assigned_position,
+                a.assigned_staff_id,
 
-            FROM goreale_assignments
+                COALESCE(
+                    assigned_staff.full_name,
+                    CASE
+                        WHEN a.assigned_staff_id IS NULL
+                        THEN 'Position-based assignment'
+                        ELSE 'Staff record unavailable'
+                    END
+                ) AS assigned_staff_name,
 
-            WHERE assigned_staff_id = $1
+                COALESCE(
+                    assigner.full_name,
+                    NULLIF(a.assigned_by, ''),
+                    'Management'
+                ) AS assigned_by_name,
+
+                a.assigned_by,
+                a.assignment_date,
+                a.assignment_time,
+                a.assignment_venue,
+                a.assignment_description,
+                a.completion_deadline,
+                a.priority,
+                a.status,
+                a.created_at,
+                a.updated_at
+
+            FROM goreale_assignments a
+
+            LEFT JOIN goreale_staff assigned_staff
+                ON assigned_staff.staff_id = a.assigned_staff_id
+
+            LEFT JOIN goreale_staff assigner
+                ON assigner.staff_id = a.assigned_by
+
+            WHERE
+                a.assigned_staff_id = $1
+
+                OR (
+                    a.assigned_staff_id IS NULL
+                    AND LOWER(TRIM(a.assigned_position))
+                        = LOWER(TRIM($2))
+                )
 
             ORDER BY
-                assignment_date ASC,
-                assignment_time ASC,
-                created_at DESC
-        `, [staffId]);
+                CASE LOWER(a.priority)
+                    WHEN 'urgent' THEN 1
+                    WHEN 'high' THEN 2
+                    WHEN 'normal' THEN 3
+                    WHEN 'low' THEN 4
+                    ELSE 5
+                END,
+                a.assignment_date ASC,
+                a.assignment_time ASC
+        `, [staffId, staffRole]);
 
-        // ======================================
-        // RETURN ASSIGNMENTS
-        // ======================================
-
-        return res.status(200).json({
+        return res.json({
             success: true,
-            staffId: staffId,
-            total: result.rowCount,
+
+            staff: {
+                staffId,
+                fullName: req.staff?.fullName || null,
+                role: staffRole
+            },
+
+            count: result.rowCount,
             assignments: result.rows
         });
 
     } catch (error) {
-
-        console.error("STAFF ASSIGNMENTS ERROR:", error);
+        console.error("STAFF GET ASSIGNMENTS ERROR:", error);
 
         return res.status(500).json({
             success: false,
-            message: "Unable to load your assignments."
+            message: "Unable to retrieve your assignments."
         });
-
     }
-
 });
+// ==========================================
+// STAFF: GET ASSIGNMENT DETAILS
+// GET /api/staff/assignments/:id
+// ==========================================
+
+app.get(
+    "/api/staff/assignments/:id",
+    requireStaff,
+    async (req, res) => {
+        try {
+            const id = Number(req.params.id);
+
+            const staffId =
+                req.staff?.staffId || req.session?.staffId;
+
+            const staffRole = String(
+                req.staff?.role || req.session?.staffRole || ""
+            ).trim();
+
+            if (!Number.isSafeInteger(id) || id < 1) {
+                return res.status(400).json({
+                    success: false,
+                    message: "Invalid assignment ID."
+                });
+            }
+
+            if (!staffId) {
+                return res.status(401).json({
+                    success: false,
+                    message: "Staff authentication required."
+                });
+            }
+
+            const result = await pool.query(`
+                SELECT
+                    a.*,
+
+                    assigned_staff.full_name
+                        AS assigned_staff_name,
+
+                    COALESCE(
+                        assigner.full_name,
+                        NULLIF(a.assigned_by, ''),
+                        'Management'
+                    ) AS assigned_by_name
+
+                FROM goreale_assignments a
+
+                LEFT JOIN goreale_staff assigned_staff
+                    ON assigned_staff.staff_id = a.assigned_staff_id
+
+                LEFT JOIN goreale_staff assigner
+                    ON assigner.staff_id = a.assigned_by
+
+                WHERE
+                    a.id = $1
+
+                    AND (
+                        a.assigned_staff_id = $2
+
+                        OR (
+                            a.assigned_staff_id IS NULL
+                            AND LOWER(TRIM(a.assigned_position))
+                                = LOWER(TRIM($3))
+                        )
+                    )
+
+                LIMIT 1
+            `, [id, staffId, staffRole]);
+
+            if (!result.rowCount) {
+                return res.status(404).json({
+                    success: false,
+                    message: "Assignment not found or access denied."
+                });
+            }
+
+            return res.json({
+                success: true,
+                assignment: result.rows[0]
+            });
+
+        } catch (error) {
+            console.error("STAFF ASSIGNMENT DETAILS ERROR:", error);
+
+            return res.status(500).json({
+                success: false,
+                message: "Unable to retrieve assignment details."
+            });
+        }
+    }
+);
 // ==========================================
 // STAFF: GET SCHEDULED MEETINGS
 // GET /api/staff/meetings
