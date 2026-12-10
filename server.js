@@ -1339,13 +1339,15 @@ updated_at TIMESTAMPTZ DEFAULT NOW()
 }
 
 
-// ==========================================
-// GOREALE HELPDESK DATABASE TABLE
-// ==========================================
+ // ==========================================
+ // GOREALE STAFF HELPDESK DATABASE TABLE
+ // STAFF MANAGEMENT ONLY
+ // SERVER-GENERATED TICKET NUMBERS
+ // ==========================================
 
 async function createHelpdeskTable() {
 
-    // Create the complete table for new installations.
+    // 1. Create table for new installations.
     await pool.query(`
         CREATE TABLE IF NOT EXISTS helpdesk_tickets (
 
@@ -1369,7 +1371,7 @@ async function createHelpdeskTable() {
 
             status VARCHAR(40) NOT NULL DEFAULT 'pending',
 
-            admin_reply TEXT,
+            staff_reply TEXT,
 
             resolution_note TEXT,
 
@@ -1385,10 +1387,11 @@ async function createHelpdeskTable() {
         );
     `);
 
-    // Safely upgrade existing tables.
+    // 2. Safely upgrade existing tables.
+
     await pool.query(`
         ALTER TABLE helpdesk_tickets
-        ADD COLUMN IF NOT EXISTS admin_reply TEXT
+        ADD COLUMN IF NOT EXISTS staff_reply TEXT
     `);
 
     await pool.query(`
@@ -1408,46 +1411,92 @@ async function createHelpdeskTable() {
 
     await pool.query(`
         ALTER TABLE helpdesk_tickets
-        ADD COLUMN IF NOT EXISTS updated_at TIMESTAMPTZ DEFAULT NOW()
+        ADD COLUMN IF NOT EXISTS updated_at TIMESTAMPTZ
+        DEFAULT NOW()
     `);
 
-    // Add the staff foreign key if it does not already exist.
+    // 3. Migrate existing administrator responses.
+    // Preserve all existing response data.
+
     await pool.query(`
         DO $$
         BEGIN
+
+            IF EXISTS (
+                SELECT 1
+                FROM information_schema.columns
+                WHERE table_schema = current_schema()
+                AND table_name = 'helpdesk_tickets'
+                AND column_name = 'admin_reply'
+            )
+            THEN
+
+                UPDATE helpdesk_tickets
+                SET staff_reply = COALESCE(
+                    staff_reply,
+                    admin_reply
+                );
+
+                ALTER TABLE helpdesk_tickets
+                DROP COLUMN admin_reply;
+
+            END IF;
+
+        END
+        $$;
+    `);
+
+    // 4. Ensure staff foreign key exists.
+
+    await pool.query(`
+        DO $$
+        BEGIN
+
             IF NOT EXISTS (
                 SELECT 1
                 FROM pg_constraint
                 WHERE conname = 'fk_helpdesk_handled_by_staff'
-            ) THEN
+                AND conrelid = 'helpdesk_tickets'::regclass
+            )
+            THEN
+
                 ALTER TABLE helpdesk_tickets
                 ADD CONSTRAINT fk_helpdesk_handled_by_staff
                 FOREIGN KEY (handled_by_staff_id)
                 REFERENCES goreale_staff(staff_id)
                 ON DELETE SET NULL;
+
             END IF;
+
         END
         $$;
     `);
 
-    // Indexes for faster ticket retrieval.
+    // 5. Indexes for staff Helpdesk management.
+
     await pool.query(`
-        CREATE INDEX IF NOT EXISTS idx_helpdesk_ticket_created
+        CREATE INDEX IF NOT EXISTS
+        idx_helpdesk_ticket_created
         ON helpdesk_tickets(created_at DESC)
     `);
 
     await pool.query(`
-        CREATE INDEX IF NOT EXISTS idx_helpdesk_ticket_status
+        CREATE INDEX IF NOT EXISTS
+        idx_helpdesk_ticket_status
         ON helpdesk_tickets(status)
     `);
 
     await pool.query(`
-        CREATE INDEX IF NOT EXISTS idx_helpdesk_ticket_handler
+        CREATE INDEX IF NOT EXISTS
+        idx_helpdesk_ticket_handler
         ON helpdesk_tickets(handled_by_staff_id)
     `);
 
-    console.log("Goreale Helpdesk database table ready.");
+    console.log(
+        "Goreale Staff Helpdesk database ready."
+    );
 }
+
 
 // ======================================
 // 3. GOREALE SERIAL IDENTIFIER SYSTEM
@@ -2498,192 +2547,7 @@ app.delete(
         }
     }
 );
-// ==========================================
-// GET ALL HELPDESK TICKETS
-// ADMIN ONLY
-// ==========================================
 
-app.get(
-    "/api/admin/helpdesk/tickets",
-    requireAdmin,
-    async (req, res) => {
-
-        try {
-            const result = await pool.query(`
-                SELECT
-                    id,
-                    ticket_number,
-                    name,
-                    email,
-                    phone,
-                    category,
-                    subject,
-                    priority,
-                    description,
-                    status,
-                    admin_reply,
-                    responded_at,
-                    created_at,
-                    updated_at
-                FROM helpdesk_tickets
-                ORDER BY created_at DESC
-                LIMIT 5000
-            `);
-
-            return res.json({
-                success: true,
-                tickets: result.rows
-            });
-
-        } catch (error) {
-            console.error("Admin Helpdesk GET error:", error);
-
-            return res.status(500).json({
-                success: false,
-                message: "Unable to load Helpdesk tickets."
-            });
-        }
-    }
-);
-
-// ==========================================
-// UPDATE HELPDESK TICKET
-// ADMIN ONLY
-// ==========================================
-
-app.patch(
-    "/api/admin/helpdesk/tickets/:ticketNumber",
-    requireAdmin,
-    async (req, res) => {
-
-        try {
-            const ticketNumber = String(
-                req.params.ticketNumber || ""
-            ).trim();
-
-            const status = String(
-                req.body.status || ""
-            ).trim().toLowerCase();
-
-            const allowedStatuses = [
-                "pending",
-                "under_review",
-                "in_progress",
-                "resolved",
-                "rejected"
-            ];
-
-            if (!ticketNumber) {
-                return res.status(400).json({
-                    success: false,
-                    message: "Ticket reference is required."
-                });
-            }
-
-            if (!allowedStatuses.includes(status)) {
-                return res.status(400).json({
-                    success: false,
-                    message: "Invalid ticket status."
-                });
-            }
-
-            const hasReply = Object.prototype.hasOwnProperty.call(
-                req.body,
-                "adminReply"
-            );
-
-            if (
-                hasReply &&
-                typeof req.body.adminReply !== "string"
-            ) {
-                return res.status(400).json({
-                    success: false,
-                    message: "Invalid administrator response."
-                });
-            }
-
-            const adminReply = hasReply
-                ? req.body.adminReply.trim()
-                : "";
-
-            if (adminReply.length > 10000) {
-                return res.status(400).json({
-                    success: false,
-                    message: "The response must not exceed 10,000 characters."
-                });
-            }
-
-            const result = await pool.query(`
-                UPDATE helpdesk_tickets
-                SET
-                    status = $2,
-
-                    admin_reply = CASE
-                        WHEN $3::BOOLEAN
-                        THEN NULLIF($4, '')
-                        ELSE admin_reply
-                    END,
-
-                    responded_at = CASE
-                        WHEN $3::BOOLEAN
-                             AND NULLIF($4, '') IS NOT NULL
-                        THEN NOW()
-
-                        WHEN $3::BOOLEAN
-                        THEN NULL
-
-                        ELSE responded_at
-                    END,
-
-                    updated_at = NOW()
-
-                WHERE ticket_number = $1
-
-                RETURNING
-                    id,
-                    ticket_number,
-                    name,
-                    email,
-                    phone,
-                    category,
-                    subject,
-                    priority,
-                    description,
-                    status,
-                    admin_reply,
-                    responded_at,
-                    created_at,
-                    updated_at
-            `, [
-                ticketNumber,
-                status,
-                hasReply,
-                adminReply
-            ]);
-
-            if (result.rowCount === 0) {
-                return res.status(404).json({
-                    success: false,
-                    message: "Helpdesk ticket not found."
-                });
-            }
-
-            return res.json({
-                success: true,
-                message: "Helpdesk ticket updated successfully.",
-                ticket: result.rows[0]
-            });
-
-        } catch (error) {
-            console.error("Helpdesk ticket update error:", error);
-
-            return res.status(500).json({
-                success: false,
-                message: "Unable to update Helpdesk ticket."
-            });
-        }
-    }
-);
 
 // ======================================
 // SUBMIT SUPPORT TICKET
@@ -4828,140 +4692,152 @@ app.post("/api/staff/setup-pin", async (req, res) => {
 });
 
 
- // =====================================================
- // GOREALE STAFF PROFILE
- // GET /api/staff/me
- //
- // DATABASE:
- // goreale_staff
- // goreale_staff_auth
- // =====================================================
+ 
+// =====================================================
+// GOREALE STAFF PROFILE API
+// GET /api/staff/me
+//
+// DATABASE TABLES:
+// 1. goreale_staff
+// 2. goreale_staff_auth
+//
+// AUTHENTICATION:
+// requireStaff
+// =====================================================
 
-app.get("/api/staff/me", requireStaff, async (req, res) => {
+app.get(
+    "/api/staff/me",
+    requireStaff,
+    async (req, res) => {
 
-    try {
+        try {
 
-        // ======================================
-        // GET AUTHENTICATED STAFF ID
-        // ======================================
+            // -----------------------------------------
+            // GET AUTHENTICATED STAFF ID
+            // -----------------------------------------
 
-        const staffId = req.session.staffId;
+            const staffId = req.session.staffId;
 
-        if (!staffId) {
+            if (!staffId) {
 
-            return res.status(401).json({
+                return res.status(401).json({
+                    success: false,
+                    message: "Staff authentication required."
+                });
+
+            }
+
+            // -----------------------------------------
+            // FETCH STAFF PROFILE
+            // -----------------------------------------
+
+            const result = await pool.query(`
+                SELECT
+
+                    s.staff_id,
+                    s.full_name,
+                    s.gender,
+                    s.dob,
+                    s.role,
+                    s.status,
+                    s.created_at,
+                    s.deregistered_at,
+
+                    a.must_change_pin
+
+                FROM goreale_staff AS s
+
+                INNER JOIN goreale_staff_auth AS a
+                    ON a.staff_id = s.staff_id
+
+                WHERE s.staff_id = $1
+
+                LIMIT 1
+            `, [staffId]);
+
+            // -----------------------------------------
+            // CHECK PROFILE EXISTENCE
+            // -----------------------------------------
+
+            if (result.rowCount === 0) {
+
+                return res.status(404).json({
+                    success: false,
+                    message: "Staff profile not found."
+                });
+
+            }
+
+            const staff = result.rows[0];
+
+            // -----------------------------------------
+            // VERIFY STAFF ACCOUNT STATUS
+            // -----------------------------------------
+
+            if (
+                String(staff.status || "").toLowerCase() !== "active"
+            ) {
+
+                return res.status(403).json({
+                    success: false,
+                    message: "Your staff account is not active."
+                });
+
+            }
+
+            // -----------------------------------------
+            // RETURN STAFF PROFILE
+            // -----------------------------------------
+
+            return res.status(200).json({
+
+                success: true,
+
+                staff: {
+
+                    staff_id: staff.staff_id,
+
+                    full_name: staff.full_name,
+
+                    gender: staff.gender,
+
+                    dob: staff.dob,
+
+                    role: staff.role,
+
+                    status: staff.status,
+
+                    created_at: staff.created_at,
+
+                    deregistered_at: staff.deregistered_at
+
+                },
+
+                mustChangePin:
+                    staff.must_change_pin === true
+
+            });
+
+        } catch (error) {
+
+            console.error(
+                "GOREALE STAFF PROFILE ERROR:",
+                error
+            );
+
+            return res.status(500).json({
+
                 success: false,
-                message: "Staff authentication required."
+
+                message: "Unable to load staff profile."
+
             });
 
         }
-
-        // ======================================
-        // FETCH STAFF PROFILE FROM DATABASE
-        // ======================================
-
-        const result = await pool.query(`
-            SELECT
-
-                s.staff_id,
-                s.full_name,
-                s.gender,
-                s.dob,
-                s.role,
-                s.status,
-                s.created_at,
-                s.deregistered_at,
-
-                a.must_change_pin
-
-            FROM goreale_staff AS s
-
-            INNER JOIN goreale_staff_auth AS a
-                ON a.staff_id = s.staff_id
-
-            WHERE s.staff_id = $1
-
-            LIMIT 1
-        `, [staffId]);
-
-        // ======================================
-        // CHECK PROFILE EXISTENCE
-        // ======================================
-
-        if (result.rows.length === 0) {
-
-            return res.status(404).json({
-                success: false,
-                message: "Staff profile not found."
-            });
-
-        }
-
-        const staff = result.rows[0];
-
-        // ======================================
-        // CHECK STAFF ACCOUNT STATUS
-        // ======================================
-
-        if (staff.status !== "active") {
-
-            return res.status(403).json({
-                success: false,
-                message: "Your staff account is not active."
-            });
-
-        }
-
-        // ======================================
-        // RETURN STAFF PROFILE
-        // ======================================
-
-        return res.status(200).json({
-
-            success: true,
-
-            staff: {
-
-                staff_id: staff.staff_id,
-
-                full_name: staff.full_name,
-
-                gender: staff.gender,
-
-                dob: staff.dob,
-
-                role: staff.role,
-
-                status: staff.status,
-
-                created_at: staff.created_at,
-
-                deregistered_at: staff.deregistered_at
-
-            },
-
-            mustChangePin: staff.must_change_pin
-
-        });
-
-    } catch (error) {
-
-        console.error(
-            "GOREALE STAFF PROFILE ERROR:",
-            error
-        );
-
-        return res.status(500).json({
-
-            success: false,
-
-            message: "Unable to load staff profile."
-
-        });
 
     }
+);
 
-});
 
 // ==========================================
 // STAFF LOGOUT
@@ -5852,12 +5728,14 @@ app.get(
 );
 
 
-// =====================================================
-// 2. GET SINGLE HELPDESK TICKET
-// =====================================================
+
+ // ==========================================
+ // GET ALL COMMUNITY HELPDESK TICKETS
+ // STAFF MANAGEMENT ONLY
+ // ==========================================
 
 app.get(
-    "/api/staff/helpdesk/tickets/:ticketNumber",
+    "/api/staff/helpdesk/tickets",
     requireStaff,
     async (req, res) => {
 
@@ -5872,69 +5750,55 @@ app.get(
                 });
             }
 
-            const { ticketNumber } = req.params;
-
             const result = await pool.query(`
                 SELECT
-                    t.id,
-                    t.ticket_number,
-                    t.name,
-                    t.email,
-                    t.phone,
-                    t.category,
-                    t.subject,
-                    t.priority,
-                    t.description,
-                    t.status,
-                    t.admin_reply,
-                    t.resolution_note,
-                    t.handled_by_staff_id,
-                    t.responded_at,
-                    t.created_at,
-                    t.updated_at,
+                    id,
+                    ticket_number,
+                    name,
+                    email,
+                    phone,
+                    category,
+                    subject,
+                    priority,
+                    description,
+                    status,
+                    staff_reply,
+                    handled_by,
+                    responded_at,
+                    created_at,
+                    updated_at
+                FROM helpdesk_tickets
+                ORDER BY created_at DESC
+                LIMIT 5000
+            `);
 
-                    s.full_name AS handled_by_name
-
-                FROM helpdesk_tickets t
-
-                LEFT JOIN goreale_staff s
-                    ON s.staff_id = t.handled_by_staff_id
-
-                WHERE t.ticket_number = $1
-
-                LIMIT 1
-            `, [ticketNumber]);
-
-            if (!result.rowCount) {
-                return res.status(404).json({
-                    success: false,
-                    message: "Helpdesk ticket not found."
-                });
-            }
-
-            return res.status(200).json({
+            return res.json({
                 success: true,
-                ticket: result.rows[0]
+                staffId: staffId,
+                total: result.rows.length,
+                tickets: result.rows
             });
 
         } catch (error) {
 
-            console.error("SINGLE STAFF TICKET ERROR:", error);
+            console.error(
+                "Staff Helpdesk GET error:",
+                error
+            );
 
             return res.status(500).json({
                 success: false,
-                message: "Unable to retrieve ticket details."
+                message: "Unable to load community Helpdesk tickets."
             });
-
         }
-
     }
 );
 
 
-// =====================================================
-// 3. UPDATE HELPDESK TICKET
-// =====================================================
+// ==========================================
+// UPDATE COMMUNITY HELPDESK TICKET
+// AUTHENTICATED STAFF ONLY
+// ==========================================
 
 app.patch(
     "/api/staff/helpdesk/tickets/:ticketNumber",
@@ -5952,9 +5816,13 @@ app.patch(
                 });
             }
 
-            const { ticketNumber } = req.params;
+            const ticketNumber = String(
+                req.params.ticketNumber || ""
+            ).trim();
 
-            const { status, resolutionNote } = req.body;
+            const status = String(
+                req.body.status || ""
+            ).trim().toLowerCase();
 
             const allowedStatuses = [
                 "pending",
@@ -5964,100 +5832,129 @@ app.patch(
                 "rejected"
             ];
 
-            if (
-                typeof status !== "string" ||
-                !allowedStatuses.includes(status)
-            ) {
+            if (!ticketNumber) {
+                return res.status(400).json({
+                    success: false,
+                    message: "Ticket reference is required."
+                });
+            }
+
+            if (!allowedStatuses.includes(status)) {
                 return res.status(400).json({
                     success: false,
                     message: "Invalid ticket status."
                 });
             }
 
+            // STAFF RESPONSE VALIDATION
+
+            const hasReply =
+                Object.prototype.hasOwnProperty.call(
+                    req.body,
+                    "staffReply"
+                );
+
             if (
-                typeof resolutionNote !== "string" ||
-                resolutionNote.trim().length > 10000
+                hasReply &&
+                typeof req.body.staffReply !== "string"
             ) {
                 return res.status(400).json({
                     success: false,
-                    message: "Invalid handling notes."
+                    message: "Invalid staff response."
                 });
             }
 
-            // Verify the staff account is active.
-            const staffCheck = await pool.query(`
-                SELECT staff_id, status
-                FROM goreale_staff
-                WHERE staff_id = $1
-            `, [staffId]);
+            const staffReply = hasReply
+                ? req.body.staffReply.trim()
+                : "";
 
-            if (
-                !staffCheck.rowCount ||
-                String(staffCheck.rows[0].status).toLowerCase() !== "active"
-            ) {
-                return res.status(403).json({
+            if (staffReply.length > 10000) {
+                return res.status(400).json({
                     success: false,
-                    message: "Active staff authentication required."
+                    message: "Staff response must not exceed 10,000 characters."
                 });
             }
+
+            // UPDATE TICKET
 
             const result = await pool.query(`
                 UPDATE helpdesk_tickets
-
                 SET
-                    status = $1,
-                    resolution_note = $2,
-                    handled_by_staff_id = $3,
-                    updated_at = NOW(),
+                    status = $2,
+
+                    staff_reply = CASE
+                        WHEN $3::BOOLEAN
+                        THEN NULLIF($4, '')
+                        ELSE staff_reply
+                    END,
+
+                    handled_by = $5,
 
                     responded_at = CASE
-                        WHEN $1 = 'resolved' THEN NOW()
-                        ELSE responded_at
-                    END
+                        WHEN $3::BOOLEAN
+                             AND NULLIF($4, '') IS NOT NULL
+                        THEN NOW()
 
-                WHERE ticket_number = $4
+                        WHEN $3::BOOLEAN
+                        THEN NULL
+
+                        ELSE responded_at
+                    END,
+
+                    updated_at = NOW()
+
+                WHERE ticket_number = $1
 
                 RETURNING
                     id,
                     ticket_number,
+                    name,
+                    email,
+                    phone,
+                    category,
+                    subject,
+                    priority,
+                    description,
                     status,
-                    resolution_note,
-                    handled_by_staff_id,
+                    staff_reply,
+                    handled_by,
                     responded_at,
+                    created_at,
                     updated_at
             `, [
+                ticketNumber,
                 status,
-                resolutionNote.trim(),
-                staffId,
-                ticketNumber
+                hasReply,
+                staffReply,
+                staffId
             ]);
 
-            if (!result.rowCount) {
+            if (result.rowCount === 0) {
                 return res.status(404).json({
                     success: false,
                     message: "Helpdesk ticket not found."
                 });
             }
 
-            const updatedTicket = result.rows[0];
-
-            return res.status(200).json({
+            return res.json({
                 success: true,
-                message: "Helpdesk ticket updated successfully.",
-                ticket: updatedTicket
+                message: "Community Helpdesk ticket updated successfully.",
+                updatedBy: staffId,
+                ticket: result.rows[0]
             });
 
         } catch (error) {
 
-            console.error("STAFF TICKET UPDATE ERROR:", error);
+            console.error(
+                "Staff Helpdesk UPDATE error:",
+                error
+            );
 
             return res.status(500).json({
                 success: false,
-                message: "Unable to update helpdesk ticket."
+                message: "Unable to update community Helpdesk ticket."
             });
-
         }
-
     }
 );
 
