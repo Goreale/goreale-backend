@@ -10,6 +10,17 @@ const cors = require("cors");
 const rateLimit = require("express-rate-limit");
 const path = require("path");
 const nodemailer = require("nodemailer");
+
+// ======================================
+// GOREALE AI CHATBOT MODULE
+// ======================================
+
+const {
+    initializeChatbotDatabase,
+    installChatbot,
+    startChatbotCrawler
+} = require("./ai-chatbot");
+
 const app = express();
 const PgSession = connectPgSimple(session);
 // ======================================
@@ -132,18 +143,10 @@ app.use(cors({
 
 app.use(express.json());
 
-app.use(session({
-    name: "goreale_staff_session",
-    secret: process.env.SESSION_SECRET,
-    resave: false,
-    saveUninitialized: false,
-    cookie: {
-        httpOnly: true,
-        secure: true,
-        sameSite: "none",
-        maxAge: 8 * 60 * 60 * 1000
-    }
-}));
+// ======================================
+// PUBLIC GOREALE AI CHATBOT API
+// ======================================
+installChatbot(app, pool);
 // ==========================================
 // GOREALE STAFF ID + SIX-DIGIT START KEY
 // ==========================================
@@ -209,9 +212,10 @@ function generateStaffCredentials() {
     };
 
 }
-// ======================================
-// POSTGRESQL SESSION STORAGE
-// ======================================
+// ==========================================
+// GOREALE UNIFIED SESSION CONFIGURATION
+// STAFF + ADMIN
+// ==========================================
 
 const sessionStore = new PgSession({
     pool,
@@ -220,38 +224,27 @@ const sessionStore = new PgSession({
 });
 
 app.use(session({
-    name: "goreale_admin_session",
+
+    name: "goreale_session",
+
     store: sessionStore,
+
     secret: SESSION_SECRET,
+
     resave: false,
+
     saveUninitialized: false,
+
     cookie: {
         httpOnly: true,
         secure: NODE_ENV === "production",
-        sameSite: "lax",
-        maxAge: 2 * 60 * 60 * 1000
+        sameSite: "none",
+        maxAge: 8 * 60 * 60 * 1000
     }
+
 }));
 
-// ======================================
-// STATIC FILES AND ADMIN PAGE
-// ======================================
 
-// Public website files.
-app.use(express.static(path.join(__dirname, "public")));
-// Serve collaboration page
-app.get("/collaboration.html", (req, res) => {
-    res.sendFile(
-        path.join(__dirname, "public", "collaboration.html")
-    );
-});
-
-// GOREALE logo:
-// Public/images/goreale-logo.png
-app.use(
-    "/images",
-    express.static(path.join(__dirname, "Public", "images"))
-);
 
 // ADMIN LOGIN PAGE
 
@@ -329,10 +322,28 @@ app.get(
         );
     }
 );
+// ======================================
+// STATIC FILES AND ADMIN PAGE
+// ======================================
+
+
+// Serve collaboration page
+app.get("/collaboration.html", (req, res) => {
+    res.sendFile(
+        path.join(__dirname, "public", "collaboration.html")
+    );
+});
+
+// GOREALE logo:
+// Public/images/goreale-logo.png
+app.use(
+    "/images",
+    express.static(path.join(__dirname, "Public", "images"))
+);
 
 // ==========================================
 // STAFF AUTHENTICATION MIDDLEWARE
-// Protects staff API and dashboard routes
+// PostgreSQL-backed shared admin/staff session
 // ==========================================
 
 async function requireStaff(req, res, next) {
@@ -376,14 +387,20 @@ async function requireStaff(req, res, next) {
             LIMIT 1
         `, [req.session.staffId]);
 
+        // ======================================
+        // INVALID STAFF ACCOUNT
+        // ======================================
+
         if (result.rows.length === 0) {
 
-            req.session.destroy(() => {});
+            return req.session.destroy(() => {
 
-            return res.status(401).json({
-                success: false,
-                redirect: "/staff-login.html",
-                message: "Staff account not found."
+                return res.status(401).json({
+                    success: false,
+                    redirect: "/staff-login.html",
+                    message: "Staff account not found."
+                });
+
             });
 
         }
@@ -391,7 +408,7 @@ async function requireStaff(req, res, next) {
         const staff = result.rows[0];
 
         // ======================================
-        // CHECK STAFF ACCOUNT STATUS
+        // CHECK ACCOUNT STATUS
         // ======================================
 
         if (
@@ -399,18 +416,20 @@ async function requireStaff(req, res, next) {
             staff.deregistered_at
         ) {
 
-            req.session.destroy(() => {});
+            return req.session.destroy(() => {
 
-            return res.status(403).json({
-                success: false,
-                redirect: "/staff-login.html",
-                message: "Your staff account is inactive."
+                return res.status(403).json({
+                    success: false,
+                    redirect: "/staff-login.html",
+                    message: "Your staff account is inactive."
+                });
+
             });
 
         }
 
         // ======================================
-        // REQUIRE FIRST-TIME PIN CHANGE
+        // REQUIRE FIRST-TIME PIN SETUP
         // ======================================
 
         if (staff.must_change_pin) {
@@ -434,7 +453,7 @@ async function requireStaff(req, res, next) {
             role: staff.role
         };
 
-        next();
+        return next();
 
     } catch (error) {
 
@@ -451,6 +470,7 @@ async function requireStaff(req, res, next) {
     }
 
 }
+
 // ==========================================
 // REQUIRE COMPLETED STAFF PIN SETUP
 // Additional protection for staff routes
